@@ -1,0 +1,81 @@
+{
+  "name": "radhey-launcher",
+  "productName": "Radhey Launcher",
+  "version": "0.1.0",
+  "description": "A launcher by Radhey Host, for Minecraft: Java Edition",
+  "author": "Radhey Host",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "src/main/main.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "npm run build && electron .",
+    "test": "node --test --test-timeout=20000 test/*.test.js",
+    "pictures": "npm run build && node tools/pictures.mjs",
+    "installer": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "build": {
+    "appId": "in.radheyhost.launcher",
+    "productName": "Radhey Launcher",
+    "copyright": "Radhey Host",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "LICENCES.txt",
+      "build/icon.png",
+      "config/**",
+      "src/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "LICENCES.txt"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "npmRebuild": false,
+    "publish": null,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Radhey Launcher",
+      "artifactName": "Radhey-Launcher-Setup-${version}.${ext}"
+    }
+  }
+}
