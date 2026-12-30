@@ -2,7 +2,8 @@
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { writeFileSync } from 'node:fs'
-const out = new URL('../src/ui/img/', import.meta.url).pathname
+import { fileURLToPath } from 'node:url'
+const out = fileURLToPath(new URL('../src/ui/img/', import.meta.url))
 const bundle = await build({ stdin: { contents: `export * from './art/valley.ts'; export * from './art/friends.js'`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', globalName: 'art' })
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const p = await b.newPage()

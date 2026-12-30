@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { writeFileSync } from 'node:fs'
 import paths from '../src/ui/icons.js'
+import { fileURLToPath } from 'node:url'
 const b = await chromium.launch(), p = await b.newPage()
 const draw = size => p.evaluate(([size, d]) => {
     const c = document.createElement('canvas'); c.width = c.height = size
@@ -32,7 +33,7 @@ for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 256]) list.push([size, pict
 const top = Buffer.alloc(6 + 16 * list.length); top.writeUInt16LE(1, 2); top.writeUInt16LE(list.length, 4)
 let at = top.length
 list.forEach(([size, data], i) => { const o = 6 + 16 * i; top[o] = top[o + 1] = size % 256; top.writeUInt16LE(1, o + 4); top.writeUInt16LE(32, o + 6); top.writeUInt32LE(data.length, o + 8); top.writeUInt32LE(at, o + 12); at += data.length })
-const out = new URL('../build/', import.meta.url).pathname
+const out = fileURLToPath(new URL('../build/', import.meta.url))
 writeFileSync(`${out}icon.ico`, Buffer.concat([top, ...list.map(x => x[1])]))
 writeFileSync(`${out}icon.png`, Buffer.from((await draw(512)).png, 'base64'))
 await b.close()

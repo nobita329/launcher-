@@ -4,9 +4,10 @@ import { createServer } from 'node:http'
 import { readFile, mkdir } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { problem } from '../src/core/errors.js'
+import { fileURLToPath } from 'node:url'
 
 const [out = 'work/pictures', ...only] = process.argv.slice(2)
-const root = new URL('../src/ui/', import.meta.url).pathname
+const root = fileURLToPath(new URL('../src/ui/', import.meta.url))
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' }
 const server = createServer(async (q, r) => { try { const f = root + q.url.slice(1); const data = await readFile(f); r.setHeader('content-type', types[extname(f)] ?? 'application/octet-stream'); r.end(data) } catch { r.statusCode = 404; r.end() } })
 await new Promise(go => server.listen(0, '127.0.0.1', go))
@@ -46,7 +47,7 @@ const take = async ({ name, one, look, w, hh }) => {
     const say = text => { bad++; console.log(name, look, w, text) }
     p.on('pageerror', e => say(e.message)); p.on('console', m => m.type() === 'error' && say(m.text()))
     await p.addInitScript(x => Object.assign(window, x), { __look: look, __state: one.state, __fail: one.fail, __mods: one.mods, __found: one.found })
-    await p.addInitScript({ path: new URL('mock.js', import.meta.url).pathname })
+    await p.addInitScript({ path: fileURLToPath(new URL('mock.js', import.meta.url)) })
     await p.goto(`http://127.0.0.1:${server.address().port}/index.html`)
     await p.waitForSelector('.app,.gate')
     await one.run?.(p)

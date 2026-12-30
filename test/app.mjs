@@ -7,8 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron } from 'playwright'
 import { answer, world } from './world.js'
+import { fileURLToPath } from 'node:url'
 
-const out = process.env.OUT ?? '/out', root = new URL('..', import.meta.url).pathname
+const out = process.env.OUT ?? '/out', root = fileURLToPath(new URL('..', import.meta.url))
 await mkdir(out, { recursive: true })
 const w = await world()
 const home = await mkdtemp(join(tmpdir(), 'app-'))
