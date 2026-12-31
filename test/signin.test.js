@@ -59,16 +59,13 @@ for (const [name, change, rule, expected] of REFUSED) test(`refused: ${name}`, a
     await assert.rejects(w.launcher.signIn('browser'), code(expected))
     assert.equal(w.launcher.state().account, null); assert.equal(w.launcher.state().signIn, null)
 })
-test('cancel, missing and wrong application ID', async t => {
+test('cancel, and a launcher that is not registered at Microsoft yet', async t => {
     const w = await world({ browser: () => {} }); t.after(w.close)
     const waiting = assert.rejects(w.launcher.signIn('browser'), code('CANCELLED'))
     await new Promise(go => setTimeout(go, 30)); w.launcher.cancelSignIn(); await waiting
     w.launcher.config.clientId = ''
     await assert.rejects(w.launcher.signIn(), code('NO_CLIENT_ID'))
-    await assert.rejects(w.launcher.setClientId('abc'), code('BAD_CLIENT_ID'))
-    await w.launcher.setClientId(' 11111111-2222-3333-4444-555555555555 '); assert.equal(w.launcher.state().app.clientId, true)
-    // a wrong one can be corrected
-    await w.launcher.setClientId(null); assert.equal(w.launcher.state().app.clientId, false)
+    assert.equal(w.launcher.state().signIn, null)
 })
 test('no safe place for the keys: signed in, but nothing kept', async t => {
     const w = await world({ safe: false }); t.after(w.close)

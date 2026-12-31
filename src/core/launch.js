@@ -11,17 +11,22 @@ const USUAL = ['-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSiz
 
 const flat = (list, sys, features) => (list ?? []).flatMap(x => typeof x === 'string' ? [x] : allowed(x.rules, sys, features) ? [x.value].flat() : [])
 
-export const commandLine = ({ version, name, sys, account, memory, classpath, log, natives, gameDir, assetsDir, libraries, assets, launcher, features = {} }) => {
+export const commandLine = ({ version, name, sys, account, memory, classpath, log, natives, gameDir, assetsDir, libraries, assets, launcher, server, own = [], features = {} }) => {
+    // New versions join a server by themselves when they are asked to, older ones know two plain words for it
+    const quick = !!server && JSON.stringify(version.arguments?.game ?? []).includes('is_quick_play_multiplayer')
+    if (quick) features = { ...features, is_quick_play_multiplayer: true }
     const values = {
+        quickPlayMultiplayer: server?.address ?? '',
         auth_player_name: account.name, auth_uuid: account.id, auth_access_token: account.token, auth_session: `token:${account.token}:${account.id}`, auth_xuid: account.xuid ?? '', clientid: account.clientId ?? '',
         user_type: 'msa', user_properties: '{}', version_name: name, version_type: version.type, game_directory: gameDir, assets_root: assetsDir, game_assets: assets.legacyDir ?? assetsDir, assets_index_name: assets.id,
         natives_directory: natives, launcher_name: launcher.name, launcher_version: launcher.version, classpath: classpath.join(delimiter), classpath_separator: delimiter, library_directory: libraries,
     }
     const fill = text => text.replace(/\$\{(\w+)\}/g, (all, key) => values[key] ?? all)
     const jvm = version.arguments ? flat(version.arguments.jvm, sys, features) : [...version.moreJvm ?? [], '-Djava.library.path=${natives_directory}', '-cp', '${classpath}']
-    const usual = version.arguments?.['default-user-jvm'] ? flat(version.arguments['default-user-jvm'], sys, features) : USUAL
+    // Java takes one way to clean its memory and refuses to start with two, so the one of the player replaces the usual one
+    const cleans = x => /^-XX:\+Use\w+GC$/.test(x), usual = (version.arguments?.['default-user-jvm'] ? flat(version.arguments['default-user-jvm'], sys, features) : USUAL).filter(x => !cleans(x) || !own.some(cleans))
     const game = version.arguments ? flat(version.arguments.game, sys, features) : version.minecraftArguments.split(' ')
-    return [...usual, `-Xmx${memory}M`, ...jvm, ...log ? [log.argument.replace('${path}', log.path)] : [], version.mainClass, ...game].map(fill)
+    return [...usual, `-Xmx${memory}M`, ...own, ...jvm, ...log ? [log.argument.replace('${path}', log.path)] : [], version.mainClass, ...game, ...server && !quick ? ['--server', server.host, '--port', String(server.port)] : []].map(fill)
 }
 
 /* Native code: old versions want it unpacked, new ones unpack it themselves into folders that have to exist */
@@ -48,7 +53,7 @@ export const oldAssets = async (assets, root, gameDir) => {
     return folder
 }
 
-const TOO_LITTLE = /could not reserve enough space|insufficient memory|cannot allocate memory|invalid maximum heap size|os::commit_memory/i
+const TOO_LITTLE = /could not reserve enough space|insufficient memory|cannot allocate memory|invalid maximum heap size|java heap too large|os::commit_memory/i
 /* The game writes into a file and is no child that dies with the launcher. `ended` gets what happened. */
 export const run = async (program, args, { cwd, log, secret, ended }) => {
     await mkdir(cwd, { recursive: true })

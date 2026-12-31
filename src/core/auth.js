@@ -1,8 +1,8 @@
 /* The official sign-in: Microsoft, Xbox, Minecraft. The launcher never sees a password. Steps as described on
    minecraft.wiki/w/Microsoft_authentication and in the documents of the Microsoft identity platform. */
 import { createHash, randomBytes } from 'node:crypto'
-import { createServer } from 'node:http'
-import { LauncherError, cancelled } from './errors.js'
+import { door } from './door.js'
+import { LauncherError } from './errors.js'
 import { pause, request } from './net.js'
 
 export const HOSTS = {
@@ -12,8 +12,6 @@ export const HOSTS = {
     minecraft: 'https://api.minecraftservices.com',
 }
 const SCOPE = 'XboxLive.signin offline_access'
-const LIMIT = 10 * 60000
-const page = (title, text) => `<!doctype html><html lang="en"><meta charset="utf-8"><title>Radhey Launcher</title><style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#09090a;color:#f4f4f5;font:18px/1.6 system-ui,sans-serif}main{max-width:26rem;margin:2rem;padding:2rem 2.25rem;background:#111113;border:1px solid #37373d;border-radius:8px;corner-shape:notch}h1{margin:0 0 .5rem;font-size:1.75rem;line-height:1.15}p{margin:0;color:#a8a8b0}</style><main><h1>${title}</h1><p>${text}</p></main></html>`
 
 const trouble = ({ error, error_description: text = '' }) => {
     const detail = `${error}: ${text.split(/\r?\n|Trace ID/)[0].trim()}`
@@ -43,38 +41,13 @@ export class Auth {
     async browser({ open, signal }) {
         const secret = randomBytes(48).toString('base64url')
         const state = randomBytes(24).toString('base64url')
-        const servers = []
-        const limit = AbortSignal.any([AbortSignal.timeout(LIMIT), ...signal ? [signal] : []])
-        try {
-            const code = await new Promise((yes, no) => {
-                limit.addEventListener('abort', () => no(signal?.aborted ? cancelled() : new LauncherError('SIGN_IN_LATE')), { once: true })
-                const hear = (q, r) => {
-                    const url = new URL(q.url, 'http://localhost')
-                    const say = (status, title, text) => { r.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", connection: 'close' }); r.end(page(title, text)) }
-                    if (q.method !== 'GET' || url.pathname !== '/' || (!url.searchParams.has('code') && !url.searchParams.has('error'))) return say(404, 'Nothing here', 'Go back to the launcher.')
-                    // Only the answer to our own question counts
-                    if (url.searchParams.get('state') !== state) return say(400, 'This is not the right page', 'Go back to the launcher and start the sign-in again.')
-                    if (url.searchParams.has('error')) { say(200, 'Not signed in', 'You can close this page and go back to the launcher.'); return no(trouble(Object.fromEntries(url.searchParams))) }
-                    say(200, 'You can close this page', 'Radhey Launcher goes on by itself.')
-                    yes(url.searchParams.get('code'))
-                }
-                // localhost is 127.0.0.1 in one browser and ::1 in the other
-                const first = createServer(hear)
-                servers.push(first)
-                first.once('error', error => no(new LauncherError('SIGN_IN_FAILED', error.message)))
-                first.listen(0, '127.0.0.1', () => {
-                    const { port } = first.address()
-                    this.redirect = `http://localhost:${port}`
-                    const second = createServer(hear)
-                    second.once('error', () => {})
-                    second.listen(port, '::1')
-                    servers.push(second)
-                    const challenge = createHash('sha256').update(secret).digest('base64url')
-                    open(`${this.hosts.microsoft}/authorize?${new URLSearchParams({ client_id: this.clientId, response_type: 'code', redirect_uri: this.redirect, response_mode: 'query', scope: SCOPE, state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' })}`)
-                })
-            })
-            return await this.form('token', { grant_type: 'authorization_code', code, redirect_uri: this.redirect, code_verifier: secret, scope: SCOPE }, signal)
-        } finally { for (const one of servers) { one.close(); one.closeIdleConnections() } }
+        const found = await door({ signal, mine: x => x.get('state') === state, open: port => {
+            this.redirect = `http://localhost:${port}`
+            const challenge = createHash('sha256').update(secret).digest('base64url')
+            open(`${this.hosts.microsoft}/authorize?${new URLSearchParams({ client_id: this.clientId, response_type: 'code', redirect_uri: this.redirect, response_mode: 'query', scope: SCOPE, state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' })}`)
+        } })
+        if (found.has('error')) throw trouble(Object.fromEntries(found))
+        return this.form('token', { grant_type: 'authorization_code', code: found.get('code'), redirect_uri: this.redirect, code_verifier: secret, scope: SCOPE }, signal)
     }
     /* Way two: a short code that is typed in on any device */
     async code({ show, signal }) {

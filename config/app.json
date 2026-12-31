@@ -1,4 +1,6 @@
 {
   "clientId": "",
-  "userAgent": "java-edition-launcher/0.1.0"
+  "userAgent": "java-edition-launcher/0.6.2",
+  "website": "https://radheyhost.in",
+  "panel": "https://dash.radheyhost.in"
 }

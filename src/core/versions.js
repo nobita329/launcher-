@@ -13,7 +13,7 @@ export const system = (platform = process.platform, arch = process.arch, version
     os: platform === 'win32' ? 'windows' : platform === 'darwin' ? 'osx' : 'linux',
     arch: arch === 'ia32' ? 'x86' : arch === 'arm64' ? 'arm64' : 'x86_64', version,
 })
-const compare = (a, b) => { const [x, y] = [a, b].map(v => String(v).split(/[.-]/).map(n => parseInt(n, 10) || 0)); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0 }
+export const compare = (a, b) => { const [x, y] = [a, b].map(v => String(v).split(/[.-]/).map(n => parseInt(n, 10) || 0)); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0 }
 
 /* The last rule that fits decides. No rule fits: not allowed. No rules: allowed. */
 export const allowed = (rules, sys, features = {}) => {
@@ -28,7 +28,7 @@ export const allowed = (rules, sys, features = {}) => {
     return yes
 }
 
-const place = (name, ending = 'jar') => {
+export const place = (name, ending = 'jar') => {
     const [group, artifact, version, classifier] = name.split('@')[0].split(':')
     if (!group || !artifact || !version) throw new LauncherError('BAD_INPUT', `library ${name}`)
     return `${group.replaceAll('.', '/')}/${artifact}/${version}/${artifact}-${version}${classifier ? `-${classifier}` : ''}.${name.split('@')[1] ?? ending}`
@@ -57,10 +57,10 @@ export class Versions {
         return this.known
     }
     /* A file that describes something. It is kept, and asked for only when it is missing or not the right one */
-    async sheet(path, url, sha1, signal) {
+    async sheet(path, url, sha1, signal, tries) {
         if (sha1 ? await hash(path).catch(() => null) === sha1 : await load(path)) return load(path)
         for (let i = 1; ; i++) {
-            const text = await ask(url, { signal, text: true })
+            const text = await ask(url, { signal, text: true, tries })
             if (!sha1 || hashOf(text) === sha1) { await save(path, text); return JSON.parse(text) }
             if (i >= 3) throw new LauncherError('CHECKSUM', url)
         }
@@ -120,7 +120,7 @@ export class Versions {
     }
     async assets(version, signal) {
         const { id, url, sha1 } = version.assetIndex
-        const index = await this.sheet(this.path('assets', 'indexes', `${id}.json`), url, sha1, signal)
+        const index = await this.sheet(this.path('assets', 'indexes', `${id}.json`), url, sha1, signal, 5)
         const list = Object.entries(index.objects).map(([name, { hash: sum, size }]) => {
             if (!/^[0-9a-f]{40}$/.test(sum)) throw new LauncherError('BAD_INPUT', `asset ${name}`)
             return { name, url: `${this.addresses.assets}/${sum.slice(0, 2)}/${sum}`, sha1: sum, size, path: this.path('assets', 'objects', sum.slice(0, 2), sum) }

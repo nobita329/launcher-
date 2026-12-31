@@ -1,11 +1,12 @@
 /* The Java that Mojang names for a version, from the same place as the official launcher gets it. */
 import { execFile } from 'node:child_process'
-import { access, mkdir, rm, symlink } from 'node:fs/promises'
+import { access, copyFile, mkdir, readdir, rm, symlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { LauncherError } from './errors.js'
-import { inside, load, save } from './files.js'
+import { hash, inside, load, save, swap } from './files.js'
 import { ask } from './net.js'
-import { download, missing } from './download.js'
+import { cancelled } from './errors.js'
+import { download, many, missing } from './download.js'
 
 export const RUNTIMES = 'https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json'
 export const platforms = ({ os, arch }) => os === 'windows' ? (arch === 'arm64' ? ['windows-arm64', 'windows-x64'] : arch === 'x86' ? ['windows-x86'] : ['windows-x64'])
@@ -18,7 +19,8 @@ const console = path => /^javaw\.exe$/i.test(basename(path)) ? join(dirname(path
 export const probe = path => new Promise(yes => execFile(console(path), ['-version'], { timeout: 20000, windowsHide: true }, (error, out, err) => yes(error ? null : major(`${out}${err}`))))
 
 export class Java {
-    constructor(root, sys, address = RUNTIMES) { this.root = root; this.system = sys; this.address = address }
+    /* `packed` is the folder with the Java that came along in the installer (tools/java.mjs), if there is one */
+    constructor(root, sys, address = RUNTIMES, packed = null) { this.root = root; this.system = sys; this.address = address; this.packed = packed }
     program(component) {
         const home = inside(this.root, 'java', component)
         return this.system.os === 'windows' ? join(home, 'bin', 'javaw.exe') : this.system.os === 'osx' ? join(home, 'jre.bundle', 'Contents', 'Home', 'bin', 'java') : join(home, 'bin', 'java')
@@ -39,8 +41,11 @@ export class Java {
             entry = platforms(this.system).map(x => all[x]?.[component]?.[0]).find(Boolean)
             if (!entry) throw new LauncherError('JAVA_NONE', `${component} for ${this.system.os} ${this.system.arch}`)
         } catch (error) {
-            const old = error.code === 'OFFLINE' && await load(at)
+            if (error.code !== 'OFFLINE') throw error
+            const old = await load(at)
             if (old) return old.files
+            const along = this.packed && await load(inside(this.packed, `${component}.json`))
+            if (along) { await save(at, along); return along.files }
             throw error
         }
         const old = await load(at)
@@ -51,13 +56,37 @@ export class Java {
         await save(at, { name: entry.version.name, files })
         return files
     }
+    /* Takes what came along in the installer, and gives back what still has to be downloaded. The checksum decides, not the name:
+       a file that Mojang has changed since, or that is damaged, is fetched like before */
+    async unpack(list, signal) {
+        if (!this.packed || !list.length) return list
+        this.along ??= (async () => {
+            const found = new Map()
+            for (const name of await readdir(this.packed).catch(() => [])) if (name.endsWith('.json'))
+                for (const [way, x] of Object.entries((await load(join(this.packed, name)))?.files ?? {})) if (x.type === 'file') found.set(x.downloads.raw.sha1, inside(this.packed, name.slice(0, -5), way))
+            return found
+        })()
+        const along = await this.along, left = []
+        await many(list, 6, async item => {
+            if (signal?.aborted) throw cancelled()
+            const from = along.get(item.sha1), draft = `${item.path}.along.part`
+            try {
+                if (!from) throw new Error('not in there')
+                await mkdir(dirname(item.path), { recursive: true })
+                await copyFile(from, draft)
+                if (await hash(draft) !== item.sha1) throw new Error('damaged')
+                await swap(draft, item.path)
+            } catch { await rm(draft, { force: true }).catch(() => {}); left.push(item) }
+        })
+        return left
+    }
     async ready(version, { signal, deep, progress, own }) {
         if (own) return this.own(own, version)
         const component = version.javaVersion?.component ?? 'jre-legacy'
         const home = inside(this.root, 'java', component)
         const all = Object.entries(await this.files(component, signal))
         const list = all.filter(([, x]) => x.type === 'file').map(([way, x]) => ({ ...x.downloads.raw, executable: x.executable, path: inside(home, way) }))
-        await download(await missing(list, { signal, deep }), { root: this.root, signal, progress })
+        await download(await this.unpack(await missing(list, { signal, deep }), signal), { root: this.root, signal, progress })
         for (const [way, x] of all) if (x.type === 'link') {
             const at = inside(home, way)
             inside(home, join(dirname(way), x.target))

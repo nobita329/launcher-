@@ -14,6 +14,8 @@ const NAME = /^[\w.+ -]{1,64}$/
 export const versionName = value => { if (typeof value !== 'string' || !NAME.test(value) || value.includes('..')) throw new LauncherError('BAD_INPUT', 'version'); return value }
 const loaderOf = value => value ? { kind: 'fabric', version: versionName(value.version) } : null
 export const memoryOf = value => { if (!Number.isInteger(value) || value < 512 || value > 262144) throw new LauncherError('BAD_INPUT', 'memory'); return value }
+/* Options for Java. The ones that load other programs are refused */
+export const jvmOf = value => { const list = (Array.isArray(value) ? value : String(value ?? '').split(/\s+/)).filter(Boolean); if (list.length > 60 || list.some(x => !/^-(XX:|X(?!bootclasspath|runjdwp)|D)[\w.:+=\-/,%]{1,200}$/.test(x))) throw new LauncherError('JAVA_OPTIONS'); return list }
 
 export class Instances {
     constructor(root) { this.root = root; this.all = new Map() }
@@ -25,7 +27,7 @@ export class Instances {
         const names = await readdir(inside(this.root, 'instances')).catch(() => [])
         for (const id of names.filter(x => ID.test(x))) {
             const one = await load(inside(this.root, 'instances', id, 'instance.json')).catch(() => null)
-            try { if (one) this.all.set(id, { id, name: text(one.name), version: versionName(one.version), loader: loaderOf(one.loader), memory: one.memory ? memoryOf(one.memory) : null, created: Number(one.created) || Date.now(), played: Number(one.played) || null, crashed: !!one.crashed }) } catch { /* not one of ours */ }
+            try { if (one) this.all.set(id, { id, name: text(one.name), version: versionName(one.version), loader: loaderOf(one.loader), memory: one.memory ? memoryOf(one.memory) : null, jvm: jvmOf(one.jvm), created: Number(one.created) || Date.now(), played: Number(one.played) || null, crashed: !!one.crashed }) } catch { /* not one of ours */ }
         }
         return this.list()
     }
@@ -35,7 +37,7 @@ export class Instances {
     async create({ name, version, loader }) {
         const clean = text(name)
         const base = clean.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
-        const one = { id: `${base ? `${base}-` : 'instance-'}${randomBytes(3).toString('hex')}`, name: clean, version: versionName(version), loader: loaderOf(loader), memory: null, created: Date.now(), played: null, crashed: false }
+        const one = { id: `${base ? `${base}-` : 'instance-'}${randomBytes(3).toString('hex')}`, name: clean, version: versionName(version), loader: loaderOf(loader), memory: null, jvm: [], created: Date.now(), played: null, crashed: false }
         await mkdir(inside(this.root, 'instances', one.id, 'minecraft'), { recursive: true })
         return this.keep(one)
     }
@@ -45,6 +47,7 @@ export class Instances {
         if ('version' in patch) next.version = versionName(patch.version)
         if ('loader' in patch) next.loader = loaderOf(patch.loader)
         if ('memory' in patch) next.memory = patch.memory === null ? null : memoryOf(patch.memory)
+        if ('jvm' in patch) next.jvm = jvmOf(patch.jvm)
         for (const key of ['played', 'crashed']) if (key in patch) next[key] = patch[key]
         return this.keep(next)
     }

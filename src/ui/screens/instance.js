@@ -1,8 +1,11 @@
 import { h, icon, button, ago, day } from '../dom.js'
 import { get, go } from '../store.js'
 import { tile, stateOf, versionOf, playButton, running, attempt, ask, toast, problemPlace, notice } from '../parts.js'
+import { doctor } from './doctor.js'
+import { worldsOf } from './worlds.js'
 import { versionFields } from './new.js'
 import { memory } from './settings.js'
+import { textField } from '../fields.js'
 
 export default ({ id }) => {
     const { instances, settings, job } = get()
@@ -22,10 +25,11 @@ export default ({ id }) => {
     const slider = memory(one.memory ?? settings.memory, () => {})
     slider.input.disabled = !own.checked
     own.addEventListener('change', () => { slider.input.disabled = !own.checked; if (!own.checked) slider.set(settings.memory) })
+    let options = (one.jvm ?? []).join(' ')
     const save = async event => {
         event.preventDefault()
         const picked = fields.read()
-        if (await attempt('change', id, { name: name.value.trim() || one.name, ...picked, memory: own.checked ? slider.value() : null })) toast('Saved')
+        if (await attempt('change', id, { name: name.value.trim() || one.name, ...picked, memory: own.checked ? slider.value() : null, jvm: options })) toast('Saved')
     }
     const line = (sign, title, text, run, more = {}) => h('button', { type: 'button', class: `list-row ${more.class ?? ''}`, disabled: more.disabled, onclick: run }, icon(sign), h('span', {}, title, text && h('small', {}, text)))
     return { stop: problem.stop, node: h('div', { class: 'in' },
@@ -37,13 +41,18 @@ export default ({ id }) => {
             h('div', { class: 'two' },
                 h('form', { class: 'plate', onsubmit: save }, h('header', {}, h('h2', {}, 'Settings')),
                     h('div', { class: 'body' }, h('div', { class: 'field' }, h('label', { for: 'name' }, 'Name'), name), fields.nodes, older, mods,
-                        h('div', { class: 'field' }, slider.node, h('label', { class: 'check hint' }, own, 'Its own amount instead of the one in Settings'))),
+                        h('div', { class: 'field' }, slider.node, h('label', { class: 'check hint' }, own, 'Its own amount instead of the one in Settings')),
+                        h('details', { open: !!options }, h('summary', {}, 'Java options'), textField('Options', options, x => { options = x }, { placeholder: '-XX:+UseZGC', maxlength: 2000, hint: 'Only if you know them. Empty is right for almost everybody.' }))),
                     h('footer', {}, busy && h('span', { class: 'hint', style: { 'margin-right': 'auto' } }, 'Stop the game or the download first.'), h('button', { class: 'btn btn-main', disabled: busy }, 'Save changes'))),
                 h('div', { class: 'stack' },
                     h('section', { class: 'plate' }, line('puzzle', 'Mods', one.loader ? 'Find and switch off mods' : 'Needs Fabric', () => go('mods', { id })),
+                        line('bolt', 'One-click sets', one.loader ? 'More FPS, HUD, zoom, minimap, voice chat' : 'Needs Fabric', () => go('mods', { id, sets: true })),
+                        line('world', 'Worlds', 'Back up, or play one with friends', () => worldsOf(one)),
                         line('folder', 'Open folder', 'Worlds, screenshots, resource packs', () => attempt('openFolder', id)),
                         line('file-text', 'Open the last log', 'What the game wrote', () => attempt('openLog', id), { disabled: !one.played }),
-                        line('refresh', 'Check all files', 'Downloads again what is damaged', async () => { if (await attempt('repair', id)) toast('All files are fine') }, { disabled: busy || !!job }),
+                        line('stethoscope', 'Crash Doctor', one.crashed ? 'Find out why the game stopped' : 'Looks for problems in the last log', () => doctor(one), { disabled: !one.played }),
+                        one.ready ? line('refresh', 'Check all files', 'Downloads again what is damaged', async () => { if (await attempt('repair', id)) toast('All files are fine') }, { disabled: busy || !!job })
+                            : line('download', 'Download the game', 'Before you play. It needs no sign-in', async () => { go('home', { instance: id }); if (await attempt('repair', id)) toast('The game is downloaded') }, { disabled: busy || !!job }),
                         line('trash', 'Delete instance', 'With its worlds', async () => {
                             if (await ask({ title: `Delete ${one.name}?`, text: 'Its worlds, screenshots, settings and mods go to the recycle bin of this computer.', yes: 'Delete instance', bad: true })) { if (await attempt('remove', id)) { go('instances'); toast('Instance deleted') } }
                         }, { class: 'bad', disabled: busy })),

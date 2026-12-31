@@ -1,8 +1,27 @@
 import { h, icon, button, iconButton, size } from '../dom.js'
-import { get, go, onProgress } from '../store.js'
-import { friends, valley, tile, stateOf, versionOf, playButton, running, blocks, PHASES, attempt, problemPlace } from '../parts.js'
+import { get, call, go, onProgress } from '../store.js'
+import { friends, valley, tile, stateOf, versionOf, playButton, running, blocks, PHASES, attempt, problemPlace, toast } from '../parts.js'
 import { units } from './instances.js'
 import { newInstance } from './new.js'
+
+/* The offer of the website and the newest articles. They come a moment later than the page, and stay away without internet */
+let news = null
+const paintNews = place => {
+    const { offer, articles } = news ?? {}
+    const days = offer?.ends ? Math.ceil((offer.ends - Date.now()) / 864e5) : 0
+    place.replaceChildren(...[
+        offer && h('section', { class: 'offer', 'aria-label': 'Offer' }, icon('gift'), h('p', {}, offer.title && h('b', {}, offer.title), offer.title && ' ', offer.text, days > 0 && h('small', {}, days === 1 ? 'Last day' : `Ends in ${days} days`)),
+            offer.code && h('button', { type: 'button', class: 'chip', title: 'Copy the code', onclick: async () => { if (await attempt('copy', offer.code)) toast('Code copied') } }, h('span', {}, offer.code), icon('copy')), offer.way && button('See the plans', { onclick: () => go('billing', { way: offer.way }) })),
+        articles?.length && h('div', { class: 'sec' }, h('h2', {}, 'From Radhey Host'), button('All articles', { kind: 'btn-quiet', onclick: () => go('billing', { way: '/blog' }) })),
+        articles?.length && h('div', { class: 'posts' }, articles.slice(0, 3).map(x => h('button', { type: 'button', class: 'post', onclick: () => go('billing', { way: x.way }) }, h('small', {}, x.kind || 'Article'), h('b', {}, x.title), h('span', {}, x.text)))),
+    ].filter(Boolean))
+}
+const newsPlace = () => {
+    const place = h('div', { class: 'news' })
+    if (news) paintNews(place)
+    call('news').then(found => { news = found; if (place.isConnected) paintNews(place) }).catch(() => {})
+    return place
+}
 
 export default ({ instance: wanted }) => {
     const { instances, job, settings } = get()
@@ -12,7 +31,7 @@ export default ({ instance: wanted }) => {
     const stage = h('div', { class: 'stage' }, valley())
     if (!one) return { stop: problem.stop, node: h('div', { class: 'home' }, stage, h('div', { class: 'in' },
         h('section', { class: 'hero' }, friends('wave'), h('div', { class: 'hero-unit' }, h('div', { class: 'none' }, h('b', {}, 'Make your first instance'),
-            h('p', {}, 'An instance is one Minecraft version with its own worlds, settings and mods.'), button('New instance', { icon: 'plus', kind: 'btn-main', onclick: newInstance }))))) ) }
+            h('p', {}, 'An instance is one Minecraft version with its own worlds, settings and mods.'), h('div', { class: 'row' }, button('New instance', { icon: 'plus', kind: 'btn-main', onclick: newInstance }), button('Browse modpacks', { icon: 'package', onclick: () => go('packs') }))))), problem, newsPlace())) }
 
     let below = null
     if (job) {
@@ -21,7 +40,7 @@ export default ({ instance: wanted }) => {
             if (!now) return
             bar.set(now)
             left.textContent = PHASES[now.phase]
-            right.textContent = now.total ? `${size(now.done)} of ${size(now.total)}${now.speed ? `, ${size(now.speed)} per second` : ''}` : 'One moment'
+            right.textContent = now.waiting ? 'No internet right now. It goes on by itself' : now.total ? `${size(now.done)} of ${size(now.total)}${now.speed ? `, ${size(now.speed)} per second` : ''}` : 'One moment'
         }
         set(job)
         stops.push(onProgress(set))
@@ -52,6 +71,6 @@ export default ({ instance: wanted }) => {
                     below)),
             h('div', { style: { 'margin-top': '1rem' } }, problem),
             h('div', { class: 'sec' }, h('h2', {}, others.length ? 'Your other instances' : 'More instances'), button('New instance', { icon: 'plus', onclick: newInstance })),
-            others.length ? units(others.slice(0, 4)) : h('p', { class: 'hint' }, 'Add another one for a second version, or for a set of mods that should stay apart from this one.'))),
+            others.length ? units(others.slice(0, 4)) : h('p', { class: 'hint' }, 'Add another one for a second version, or for a set of mods that should stay apart from this one.'), newsPlace())),
     }
 }

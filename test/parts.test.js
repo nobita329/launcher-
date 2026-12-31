@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { problem, plain, LauncherError } from '../src/core/errors.js'
 import { inside } from '../src/core/files.js'
@@ -24,7 +24,7 @@ test('rules of Mojang', () => {
 })
 test('Java versions', () => { assert.equal(major('java version "1.8.0_51"'), 8); assert.equal(major('openjdk version "25.0.5" 2026-10-20'), 25); assert.equal(major('nothing'), null) })
 test('no path leaves its folder', () => {
-    assert.equal(inside('/a', 'b/c'), '/a/b/c')
+    assert.equal(inside('/a', 'b/c'), resolve('/a/b/c'))
     for (const bad of ['../x', '/etc/passwd', 'b/../../x', '..', '', 'a\0b']) assert.throws(() => inside('/a', bad), { code: 'BAD_INPUT' })
 })
 test('old versions: command line and class path with native code', () => {
@@ -32,9 +32,9 @@ test('old versions: command line and class path with native code', () => {
     const version = { type: 'old', mainClass: 'M', minecraftArguments: '--username ${auth_player_name} --session ${auth_session} --assetsDir ${game_assets}', downloads: { client: { url: 'https://x/c.jar', sha1: 'c', size: 1 } },
         libraries: [{ name: 'o:l:1', natives: { windows: 'natives-windows-${arch}' }, extract: { exclude: ['META-INF/'] }, downloads: { classifiers: { 'natives-windows-64': { path: 'o/l/1/l-1-n.jar', url: 'https://x/n.jar', sha1: 'n', size: 1 } } } }] }
     const files = v.files(version, '1.6.4')
-    assert.deepEqual(files.classpath, ['/r/versions/1.6.4/1.6.4.jar']); assert.deepEqual(files.natives, [{ path: '/r/libraries/o/l/1/l-1-n.jar', exclude: ['META-INF/'] }])
+    assert.deepEqual(files.classpath, [resolve('/r/versions/1.6.4/1.6.4.jar')]); assert.deepEqual(files.natives, [{ path: resolve('/r/libraries/o/l/1/l-1-n.jar'), exclude: ['META-INF/'] }])
     const args = commandLine({ version, name: '1.6.4', sys: windows, account: { name: 'A', id: 'I', token: 'T' }, memory: 2048, classpath: files.classpath, natives: '/n', gameDir: '/g', assetsDir: '/s', libraries: '/l', assets: { id: 'legacy', legacyDir: '/v' }, launcher: { name: 'n', version: '1' } })
-    assert.deepEqual(args.slice(-10), ['-Djava.library.path=/n', '-cp', '/r/versions/1.6.4/1.6.4.jar', 'M', '--username', 'A', '--session', 'token:T:I', '--assetsDir', '/v']); assert.ok(args.includes('-Xmx2048M'))
+    assert.deepEqual(args.slice(-10), ['-Djava.library.path=/n', '-cp', resolve('/r/versions/1.6.4/1.6.4.jar'), 'M', '--username', 'A', '--session', 'token:T:I', '--assetsDir', '/v']); assert.ok(args.includes('-Xmx2048M'))
 })
 test('words for problems', () => {
     assert.match(problem('DISK_FULL', { need: 2e9, free: 5e8 }).text, /2\.0 GB.*0\.5 GB/)

@@ -2,13 +2,15 @@
 import paths from './icons.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
-export const icon = (name, cls) => {
+export const icon = (name, cls) => mark(paths[name], cls)
+/* A sign that comes from the panel, for the same field of 24 by 24 */
+export const mark = (d, cls) => {
     const svg = document.createElementNS(SVG, 'svg')
     svg.setAttribute('viewBox', '0 0 24 24')
     svg.setAttribute('aria-hidden', 'true')
     if (cls) svg.setAttribute('class', cls)
     const path = document.createElementNS(SVG, 'path')
-    path.setAttribute('d', paths[name])
+    path.setAttribute('d', d)
     svg.append(path)
     return svg
 }

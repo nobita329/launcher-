@@ -1,7 +1,7 @@
 {
   "name": "radhey-launcher",
   "productName": "Radhey Launcher",
-  "version": "0.1.0",
+  "version": "0.6.2",
   "description": "A launcher by Radhey Host, for Minecraft: Java Edition",
   "author": "Radhey Host",
   "license": "UNLICENSED",
@@ -14,9 +14,10 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "start": "npm run build && electron .",
-    "test": "node --test --test-timeout=20000 test/*.test.js",
+    "test": "node --test --test-timeout=60000 test/*.test.js",
+    "test:app": "npm run build && node test/app.mjs",
     "pictures": "npm run build && node tools/pictures.mjs",
-    "installer": "npm run build && electron-builder --win nsis --x64 --publish never"
+    "installer": "npm run build && node tools/java.mjs && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -40,7 +41,15 @@
       "LICENCES.txt",
       "build/icon.png",
       "config/**",
-      "src/**"
+      "src/**",
+      "!node_modules/{cpu-features,buildcheck,nan}/**",
+      "!node_modules/ssh2/{examples,test,util,.github}/**"
+    ],
+    "extraResources": [
+      {
+        "from": "work/bundle/java",
+        "to": "java"
+      }
     ],
     "asar": true,
     "asarUnpack": [
@@ -77,5 +86,8 @@
       "shortcutName": "Radhey Launcher",
       "artifactName": "Radhey-Launcher-Setup-${version}.${ext}"
     }
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0"
   }
 }

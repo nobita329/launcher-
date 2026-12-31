@@ -47,9 +47,11 @@ export const versionFields = ({ version, loader }, changed = () => {}) => {
     }
 }
 
-export const newInstance = () => {
-    const name = h('input', { class: 'input', id: 'name', maxlength: 40, placeholder: 'Survival', autocomplete: 'off', spellcheck: 'false' })
-    const fields = versionFields({})
+/* `wish` may bring a version and a name, and `then` gets the new instance */
+export const newInstance = wish => {
+    const want = wish instanceof Event ? {} : wish ?? {}
+    const name = h('input', { class: 'input', id: 'name', maxlength: 40, value: want.name ?? '', placeholder: 'Survival', autocomplete: 'off', spellcheck: 'false' })
+    const fields = versionFields({ version: want.version ?? undefined })
     const trouble = h('div')
     dialog(close => h('form', { method: 'dialog', onsubmit: async event => {
         event.preventDefault()
@@ -57,7 +59,8 @@ export const newInstance = () => {
         if (!picked) return
         try {
             const one = await call('create', { name: name.value.trim() || `Minecraft ${picked.version}`, ...picked })
-            close(); go('home', { instance: one.id })
+            close()
+            if (want.then) want.then(one); else go('home', { instance: one.id })
         } catch (error) { trouble.replaceChildren(notice(error)) }
     } },
     h('header', {}, h('h2', {}, 'New instance'), h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: close }, icon('x'))),
