@@ -11,12 +11,16 @@ const USUAL = ['-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSiz
 
 const flat = (list, sys, features) => (list ?? []).flatMap(x => typeof x === 'string' ? [x] : allowed(x.rules, sys, features) ? [x.value].flat() : [])
 
-export const commandLine = ({ version, name, sys, account, memory, classpath, log, natives, gameDir, assetsDir, libraries, assets, launcher, server, own = [], features = {} }) => {
-    // New versions join a server by themselves when they are asked to, older ones know two plain words for it
-    const quick = !!server && JSON.stringify(version.arguments?.game ?? []).includes('is_quick_play_multiplayer')
+/* Can this version go straight to a world ("singleplayer") or a server ("multiplayer")? Minecraft can since 1.20 */
+export const goesStraight = (version, where) => JSON.stringify(version.arguments?.game ?? []).includes(`is_quick_play_${where}`)
+
+export const commandLine = ({ version, name, sys, account, memory, classpath, log, natives, gameDir, assetsDir, libraries, assets, launcher, server, world, own = [], features = {} }) => {
+    // New versions join a server by themselves when they are asked to, older ones know two plain words for it. For a world there are no such words
+    const quick = !!server && goesStraight(version, 'multiplayer')
     if (quick) features = { ...features, is_quick_play_multiplayer: true }
+    else if (world && goesStraight(version, 'singleplayer')) features = { ...features, is_quick_play_singleplayer: true }
     const values = {
-        quickPlayMultiplayer: server?.address ?? '',
+        quickPlayMultiplayer: server?.address ?? '', quickPlaySingleplayer: world ?? '',
         auth_player_name: account.name, auth_uuid: account.id, auth_access_token: account.token, auth_session: `token:${account.token}:${account.id}`, auth_xuid: account.xuid ?? '', clientid: account.clientId ?? '',
         user_type: 'msa', user_properties: '{}', version_name: name, version_type: version.type, game_directory: gameDir, assets_root: assetsDir, game_assets: assets.legacyDir ?? assetsDir, assets_index_name: assets.id,
         natives_directory: natives, launcher_name: launcher.name, launcher_version: launcher.version, classpath: classpath.join(delimiter), classpath_separator: delimiter, library_directory: libraries,

@@ -11,16 +11,14 @@ import account from './screens/account.js'
 import packs from './screens/packs.js'
 import { joined } from './screens/servers.js'
 import hosting from './screens/hosting.js'
-import create from './screens/create.js'
 import host from './screens/host.js'
 import skins from './screens/skins.js'
 import cloud from './screens/cloud.js'
-import importer from './screens/import.js'
 import { panel, billing } from './screens/site.js'
 import { openSearch } from './search.js'
 
-const PAGES = { home, instances, instance, mods, packs, skins, hosting, create, host, cloud, import: importer, panel, billing, settings, account }
-const UNDER = { instance: 'instances', create: 'hosting', host: 'hosting', cloud: 'hosting', import: 'hosting' }
+const PAGES = { home, instances, instance, mods, packs, skins, hosting, host, cloud, panel, billing, settings, account }
+const UNDER = { instance: 'instances', host: 'hosting', cloud: 'hosting' }
 const MENU = [
     ['Minecraft', [['home', 'Play', 'home'], ['instances', 'Instances', 'stack-2'], ['mods', 'Mods', 'puzzle'], ['packs', 'Modpacks', 'package'], ['skins', 'Skins', 'shirt']]],
     ['Radhey Host', [['hosting', 'Hosting', 'server-2'], ['panel', 'Panel', 'gauge'], ['billing', 'Billing', 'receipt']]],

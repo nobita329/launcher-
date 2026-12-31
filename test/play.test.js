@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { ending, java, other as noJava } from './java.js'
 import { download } from '../src/core/download.js'
+import { CALLS } from '../src/core/launcher.js'
 import { answer, once, sha, world } from './world.js'
 
 const code = expected => error => { assert.equal(error.code, expected); return true }
@@ -32,6 +33,17 @@ test('downloads everything, checks it and starts the game', async t => {
     // a second time nothing is downloaded again
     const before = w.asked.length, later = once(x, 'ended'); await x.play(id); await later
     assert.deepEqual(w.asked.slice(before).filter(q => /jar|assets|bin/.test(q.path)), [])
+})
+test('a world of the player opens straight, and only one of the same instance', async t => {
+    const { id, x, game } = await ready(t), at = join(game, 'saves', 'New World (1)'), called = async () => (await readFile(join(game, 'called.txt'), 'utf8')).trim().split('\n')
+    const run = async (...more) => { const end = once(x, 'ended'); await CALLS.play(x, id, ...more); assert.deepEqual(await end, { id, crashed: false }); return called() }
+    await mkdir(at, { recursive: true }); await writeFile(join(at, 'level.dat'), 'x')
+    // before the download nobody knows whether this version can do it
+    const { straight, worlds: [{ token }] } = await x.worldsOf(id); assert.equal(straight, null)
+    assert.deepEqual((await run(null, token)).slice(-2), ['--quickPlaySingleplayer', 'New World (1)']); assert.equal((await x.worldsOf(id)).straight, true)
+    assert.ok(!(await run()).some(line => line.startsWith('--quickPlay')))
+    const other = await x.create({ name: 'Other', version: '26.4.1' })
+    for (const [who, what] of [[other.id, token], [id, 'made up'], [id, '../../x']]) await assert.rejects(async () => CALLS.play(x, who, null, what), code('BAD_INPUT'))
 })
 test('Java options of an instance reach the game, one that is not allowed is refused, and they are kept', async t => {
     const { w, id, x, game } = await ready(t)

@@ -10,7 +10,6 @@ import { _electron } from 'playwright'
 import { answer, world } from './world.js'
 import { google as someGoogle, machine, pack, panel as somePanel, status, website as someWebsite } from './radhey-host.js'
 import { windows } from './java.js'
-import { far } from './sftp.js'
 import { region } from '../tools/region.mjs'
 import { nbt, writeNbt } from '../src/addons/lib/nbt.js'
 import { parse } from '../src/core/properties.js'
@@ -24,7 +23,7 @@ const game = await machine(line => line.end(status(JSON.stringify({ version: { n
 const w = await world(), google = await someGoogle(), website = await someWebsite({ google: () => google.base }), panel = await somePanel({ address: game.address, shop: () => website.base, google: () => google.base })
 const parts = process.argv[2] ? [process.argv[2]] : ['host', 'game']
 let home, data, folder
-const addresses = clientId => JSON.stringify({ ...w.launcher.addresses, google: `${google.base}/`, config: { clientId, panel: panel.base, website: website.base }, room: 8192, late: 400 })
+const addresses = clientId => JSON.stringify({ ...w.launcher.addresses, google: `${google.base}/`, config: { clientId, panel: panel.base, website: website.base }, room: 8192 })
 let n = 0, app, p, part
 /* The whole window as it stands on the screen, with the page of the panel in it; Playwright alone sees only our own screens */
 const shot = async name => {
@@ -86,7 +85,7 @@ const PARTS = {
             await menu('Play'); await make('first'); await press('Create'); await see('Not downloaded yet'); await p.locator('.hero .btn-main').click(); await see('With the Microsoft account'); assert.equal(await p.locator('.gate input').count(), 0); await press('Sign in with Microsoft'); await see('The sign-in with Microsoft is not ready yet'); await shot('not-registered'); await press('Back'); await p.locator('.hero h1', { hasText: 'first' }).waitFor()
         })
         await step('servers: first the sign-in of the panel', async () => {
-            await hosting('My servers'); await see('No server on this PC yet'); await see('Connect your panel'); await p.getByRole('button', { name: 'Continue with Radhey Host' }).waitFor(); await shot('servers-out'); assert.equal(await p.getByRole('button', { name: /Google/ }).count(), 1); await press('Use email and password'); await title(panel.base, 'Sign in to the panel')
+            await hosting('My servers'); await see('Connect your panel'); for (const word of [/create.*server/i, 'Backups', 'Settings', 'This PC']) assert.equal(await p.locator('.view').getByRole('button', { name: word }).or(p.locator('.view').getByRole('tab', { name: word })).count(), 0, String(word)); await p.getByRole('button', { name: 'Continue with Radhey Host' }).waitFor(); await shot('servers-out'); assert.equal(await p.getByRole('button', { name: /Google/ }).count(), 1); await press('Use email and password'); await title(panel.base, 'Sign in to the panel')
             const room = await p.locator('.site-place').boundingBox(), at = await until('the panel is on the screen', () => place(panel.base))
             for (const k of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(room[k] - at[k]) <= 1, `${k}: ${room[k]} and ${at[k]}`)
             await shot('panel-sign-in')
@@ -125,7 +124,6 @@ const PARTS = {
             await hosting('My servers'); await see('Ends '); await press('Manage Sample SMP'); await see('Server Expiry'); await see('2 days left'); await see('38% of 200%'); await see('Not switched on for this server in the panel: Mods, Modpacks, Subdomains.'); await shot('cloud')
             const all = await p.locator('.kit b').allInnerTexts(); for (const x of ['Console', 'File Manager', 'Databases', 'Schedules', 'Users', 'Backups', 'Network and DNS', 'Startup', 'Activity', 'Crash Doctor', 'Importer', 'Lag Analyzer', 'Player Manager', 'Plugins', 'Server Config', 'Versions', 'World Installer', 'World Manager', 'World Map', 'API keys', 'Social login']) assert.ok(all.includes(x), x)
             await p.locator('[data-key="cloud-World Map"]').click(); await title(panel.base, 'Panel /server/abcd0001/map'); await until('it is on the screen', () => place(panel.base)); await hosting('My servers'); await press('Manage Sample SMP'); await press('Renew'); await title(website.base, 'Website /services')
-            await hosting('My servers'); await press('Manage Sample SMP'); await press('Copy it to this PC'); await see('Where is it now?'); assert.equal(await p.getByLabel('User name').inputValue(), 'sample-player.abcd0001'); assert.equal(await p.getByLabel('SFTP address').inputValue(), 'sftp://127.0.0.1:2022'); await shot('copy-to-pc')
         })
         await step('hosting: real numbers, real prices, and the way to a plan', async () => {
             await menu('Hosting'); await see('₹120'); await until('the numbers', async () => /Servers\s*2/.test(await p.locator('.tally').innerText())); await shot('hosting')
@@ -181,6 +179,14 @@ const PARTS = {
             await until('hidden', async () => !await seen()); await app.evaluate(({ app: x }) => { x.emit('second-instance') }); await until('back', seen)
         })
         await step('stop the game', async () => { await press('Stop'); await see('Stop the game?'); await press('Stop the game'); await see('Ready') })
+        await step('single player: no world yet, then one that opens with a click', async () => {
+            const [name] = await readdir(join(folder, 'instances')), at = join(folder, 'instances', name, 'minecraft'), { compound, string } = nbt
+            assert.equal(await p.getByRole('tab', { name: 'Single player' }).getAttribute('aria-selected'), 'true'); await see('No world yet'); await shot('single-player-none')
+            await mkdir(join(at, 'saves', 'New World'), { recursive: true }); await writeFile(join(at, 'saves', 'New World', 'level.dat'), await writeNbt(compound({ Data: compound({ LevelName: string('My valley') }) }))); await rm(join(at, 'called.txt'))
+            await menu('Instances'); await menu('Play'); await see('My valley'); await shot('single-player'); await press('Play the world My valley'); await see('Running')
+            assert.match(await until('the game has started', () => readFile(join(at, 'called.txt'), 'utf8').catch(() => null)), /--quickPlaySingleplayer\nNew World\s*$/)
+            await press('Stop'); await press('Stop the game'); await see('Ready')
+        })
         await step('mods', async () => { await menu('Mods'); await p.getByRole('tab', { name: 'Find mods' }).click(); await see('Mod one'); await press('Add Mod one'); await p.locator('.mod').getByText('Installed').waitFor(); await p.getByRole('tab', { name: /Installed/ }).click(); await see('The API'); await shot('mods')
             await p.getByRole('tab', { name: 'One-click sets' }).click(); await press('Add More FPS'); await see('Not made for this version yet: lithium'); await p.getByRole('tab', { name: /Installed/ }).click(); await see('Sodium'); await shot('sets')
         })
@@ -199,12 +205,18 @@ const PARTS = {
         })
         await step('save a server and join it', async () => {
             await hosting('Friends'); await press('Add a server'); const box = p.locator('dialog'); await box.getByLabel('Address').fill('--demo'); await press('Save server', box); await box.locator('.notice').waitFor(); await box.getByLabel('Address').fill(game.address); await box.getByLabel('Name').fill('Friends'); await press('Save server', box)
-            await one('Friends').getByText('3 of 20').waitFor(); await shot('saved-servers'); await press('Join', one('Friends')); await p.locator('.pick', { hasText: 'Sample pack' }).click()
-            const list = await until('the game starts', async () => { for (const x of await readdir(join(folder, 'instances'))) { const text = /sample/i.test(x) && await readFile(join(folder, 'instances', x, 'minecraft', 'called.txt'), 'utf8').catch(() => null); if (text) return text } }); assert.ok(list.includes(`--server\n127.0.0.1\n--port\n${game.port}`), list); await see('Ready')
+            await one('Friends').getByText('3 of 20').waitFor(); await shot('saved-servers'); await press('Join Friends'); await p.locator('.pick', { hasText: 'Sample pack' }).click()
+            const [pack] = (await readdir(join(folder, 'instances'))).filter(x => /sample/i.test(x)), called = join(folder, 'instances', pack, 'minecraft', 'called.txt'), joined = async () => { const list = await until('the game starts', () => readFile(called, 'utf8').catch(() => null)); assert.ok(list.includes(`--server\n127.0.0.1\n--port\n${game.port}`), list); await see('Ready'); await rm(called) }
+            await joined()
+            // the same from the page Play: the instance is chosen there already, so nothing is asked
+            await menu('Play'); await p.locator('.hero h1', { hasText: 'Sample pack' }).waitFor(); await p.getByRole('tab', { name: 'Multiplayer' }).click(); await one('Friends').getByText('3 of 20').waitFor(); await shot('multiplayer'); await press('Join Friends'); await joined(); assert.equal(await p.locator('dialog').count(), 0)
+            await menu('Instances'); await menu('Play'); assert.equal(await p.getByRole('tab', { name: 'Multiplayer' }).getAttribute('aria-selected'), 'true')
         })
-        await step('a server on this PC: made and started with a few clicks', async () => {
-            await menu('Hosting'); await press('Create server'); await press('Use the recommended settings'); await see('Everything right?'); await press('Create and start'); await see('Tick the box to agree'); assert.deepEqual(await readdir(join(folder, 'servers')).catch(() => []), [])
-            await p.locator('#eula').check(); await shot('create'); await press('Create and start'); await p.locator('.host-top', { hasText: 'Online' }).waitFor({ timeout: 15000 }); await see('Done (1.234s)'); await shot('server-console')
+        await step('no way to make a server is left; one that an earlier version has made still runs', async () => {
+            const none = async () => assert.equal(await p.getByRole('button', { name: /create|importer|with friends/i }).count(), 0)
+            await menu('Hosting'); await none(); await shot('hosting'); await hosting('My servers'); await none(); await p.keyboard.press('Control+k'); await p.getByRole('combobox').fill('server'); assert.equal(await p.getByRole('option', { name: /create|importer/i }).count(), 0); await p.keyboard.press('Escape')
+            const made = await p.evaluate(async () => { const { value } = await window.launcher.call('host:offer'); return window.launcher.call('host:create', { name: 'My server', kind: 'paper', version: '26.4.1', memory: 1024, eula: true, port: value.port, settings: { motd: 'My server', 'max-players': '10' }, from: { kind: 'new' } }) }); assert.ok(made.ok, JSON.stringify(made))
+            await menu('Play'); await hosting('My servers'); await none(); await press('Manage My server'); await press('Start', p.locator('.host-top')); await p.locator('.host-top', { hasText: 'Online' }).waitFor({ timeout: 15000 }); await tab('Console'); await see('Done (1.234s)'); await shot('server-console')
         })
         await step('its console, players, settings and files', async () => {
             const field = p.getByRole('combobox', { name: 'Command' }); await field.fill('join Steve'); await field.press('Enter'); await see('Steve joined the game'); await field.fill('save-all'); await field.press('Enter'); await see('Saved the game'); await field.press('ArrowUp'); assert.equal(await field.inputValue(), 'save-all')
@@ -223,7 +235,7 @@ const PARTS = {
         })
         await step('the add-ons while the server runs', async () => {
             const kit = async name => { await tab('Add-ons'); await p.locator(`[data-key="kit-${name}"]`).click() }
-            await hosting('My servers'); await press('Manage My server'); await tab('Add-ons'); await shot('add-ons'); assert.deepEqual(await p.locator('.kit b').allInnerTexts().then(x => [x.length, x.join() === [...x].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).join()]), [21, true], 'from A to Z')
+            await hosting('My servers'); await press('Manage My server'); await tab('Add-ons'); await shot('add-ons'); assert.deepEqual(await p.locator('.kit b').allInnerTexts().then(x => [x.length, x.join() === [...x].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).join()]), [19, true], 'from A to Z')
             await kit('Lag Analyzer'); await see('19.5 (5m)'); await see('Look inside with spark'); await shot('lag'); await kit('Crash Doctor'); await see('Copy the report'); await kit('Activity'); await see('Steve joined'); await p.getByRole('button', { name: 'Players', exact: true }).click(); await shot('activity')
             await kit('DNS Records'); await see('Records for your domain'); await kit('Startup'); await see('-jar'); await kit('Versions'); await see('Good to know'); await tab('Players'); await press('Details of Steve'); await see('Nothing is saved about Steve yet')
         })
@@ -238,13 +250,6 @@ const PARTS = {
             await until('the map is painted', async () => await paint() > .06); await p.locator('.map').hover({ position: { x: 200, y: 150 } }); await see('at height'); await press('New marker'); await p.locator('dialog').getByLabel('Name').fill('Base'); await press('Save', p.locator('dialog')); await see('Overworld, 256 256'); await shot('map')
             const picture = join(home, 'map.png'); await app.evaluate(({ session }, path) => { session.defaultSession.once('will-download', (event, item) => item.setSavePath(path)) }, picture); await press('Save as a picture'); await until('the picture', () => readFile(picture).then(x => x.length > 20000 && x.subarray(1, 4).toString() === 'PNG').catch(() => false))
             await kit('Game Rules'); await p.getByRole('switch', { name: 'Keep inventory' }).click(); await see('Set with the next start'); await kit('Startup'); await p.getByText('Small', { exact: true }).click(); await press('Save'); await p.locator('.path', { hasText: 'UseSerialGC' }).waitFor(); await press('Start'); await light('Online'); await tab('Console'); await see('gamerule'); await shot('rules-sent')
-        })
-        await step('the Importer: a server of another host', async () => {
-            const from = join(home, 'far'); await mkdir(join(from, 'world'), { recursive: true }); for (const [way, text] of Object.entries({ 'server.properties': 'motd=Far away\nserver-port=25599\nlevel-name=world\n', 'paper.jar': 'x', 'bukkit.yml': 'x: 1', 'world/level.dat': 'x', 'logs.txt': 'x' })) await writeFile(join(from, way), text)
-            const other = await far(from), server = await other.start(); try {
-                await menu('Hosting'); await press('Create server'); await p.getByText('A server I have already').click(); await press('From another host'); await p.getByLabel('SFTP address').fill(`127.0.0.1:${server.port}`); await p.getByLabel('User name').fill('me.1a2b'); await p.getByLabel('Password').fill('right'); await press('Connect')
-                await p.locator('dialog').getByText('SHA256:').waitFor(); assert.deepEqual(other.seen.tries, []); await shot('host-key'); await press('Go on', p.locator('dialog')); await see('server.properties'); await shot('importer'); await p.getByRole('button', { name: /^Copy \d+ to this PC/ }).click(); await see('Far away'); assert.equal(await p.locator('h1').innerText(), 'Create server'); await shot('import-create'); assert.equal(other.seen.wrote, 0)
-            } finally { await server.end() }
         })
         await step('the Crash Doctor', async () => {
             await menu('Play'); await make('crash test'); await press('Create'); await p.locator('.hero h1', { hasText: 'crash test' }).waitFor(); await p.locator('.hero .btn-main').click(); await p.getByRole('button', { name: 'Ask the Crash Doctor' }).waitFor({ timeout: 12000 })

@@ -11,7 +11,7 @@ import player from './player.js'
 import { activity, dns, packs, rules, software, start } from './small.js'
 
 const PAGES = { activity, config, crash, dns, lag, map, packs, player, rules, software, start }
-export const openAddon = (id, x) => x.page ? go(...x.page) : go('host', { id, tab: x.tab ?? 'kit', ...x.id && { part: x.id } })
+export const openAddon = (id, x) => go('host', { id, tab: x.tab ?? 'kit', ...x.id && { part: x.id } })
 
 let words = ''
 export const kitPart = (id, route) => {

@@ -45,9 +45,11 @@ test('saved servers', async t => {
 })
 test('joining: new versions and old ones', async t => {
     const base = { type: 'release', mainClass: 'M', libraries: [] }, more = { name: 'x', sys: { os: 'linux' }, account: { name: 'A', id: 'I', token: 'T' }, memory: 1024, classpath: ['c'], natives: 'n', gameDir: 'g', assetsDir: 's', libraries: 'l', assets: { id: 'a' }, launcher: { name: 'n', version: '1' }, server: { address: 'play.example.com', host: 'node.example.com', port: 25571 } }
-    const quick = { ...base, arguments: { jvm: [], game: [{ rules: [{ action: 'allow', features: { is_quick_play_multiplayer: true } }], value: ['--quickPlayMultiplayer', '${quickPlayMultiplayer}'] }, { rules: [{ action: 'allow', features: { is_quick_play_singleplayer: true } }], value: ['--quickPlaySingleplayer', 'x'] }] } }
+    const quick = { ...base, arguments: { jvm: [], game: [{ rules: [{ action: 'allow', features: { is_quick_play_multiplayer: true } }], value: ['--quickPlayMultiplayer', '${quickPlayMultiplayer}'] }, { rules: [{ action: 'allow', features: { is_quick_play_singleplayer: true } }], value: ['--quickPlaySingleplayer', '${quickPlaySingleplayer}'] }] } }, old = { ...base, minecraftArguments: '--username ${auth_player_name}' }
     assert.deepEqual(commandLine({ version: quick, ...more }).slice(-3), ['M', '--quickPlayMultiplayer', 'play.example.com']); assert.equal(commandLine({ version: quick, ...more, server: undefined }).at(-1), 'M')
-    assert.deepEqual(commandLine({ version: { ...base, minecraftArguments: '--username ${auth_player_name}' }, ...more }).slice(-6), ['--username', 'A', '--server', 'node.example.com', '--port', '25571'])
+    // the same for a world of the player: new versions open it by its folder, an old one starts as always and the player chooses
+    assert.deepEqual(commandLine({ version: quick, ...more, server: undefined, world: 'New World (1)' }).slice(-3), ['M', '--quickPlaySingleplayer', 'New World (1)']); assert.deepEqual(commandLine({ version: old, ...more, server: undefined, world: 'New World (1)' }).slice(-3), ['M', '--username', 'A'])
+    assert.deepEqual(commandLine({ version: old, ...more }).slice(-6), ['--username', 'A', '--server', 'node.example.com', '--port', '25571'])
     const w = await world(); t.after(w.close); const x = w.launcher; await x.signIn('browser')
     const { id } = await x.create({ name: 'Join', version: '26.4.1' }), end = once(x, 'ended')
     await assert.rejects(async () => x.play(id, '--demo'), code('BAD_ADDRESS')); await x.play(id, '127.0.0.1:25999'); await end

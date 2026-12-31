@@ -47,7 +47,7 @@ export default ({ id }) => {
                 h('div', { class: 'stack' },
                     h('section', { class: 'plate' }, line('puzzle', 'Mods', one.loader ? 'Find and switch off mods' : 'Needs Fabric', () => go('mods', { id })),
                         line('bolt', 'One-click sets', one.loader ? 'More FPS, HUD, zoom, minimap, voice chat' : 'Needs Fabric', () => go('mods', { id, sets: true })),
-                        line('world', 'Worlds', 'Back up, or play one with friends', () => worldsOf(one)),
+                        line('world', 'Worlds', 'Make a backup, or bring one back', () => worldsOf(one)),
                         line('folder', 'Open folder', 'Worlds, screenshots, resource packs', () => attempt('openFolder', id)),
                         line('file-text', 'Open the last log', 'What the game wrote', () => attempt('openLog', id), { disabled: !one.played }),
                         line('stethoscope', 'Crash Doctor', one.crashed ? 'Find out why the game stopped' : 'Looks for problems in the last log', () => doctor(one), { disabled: !one.played }),

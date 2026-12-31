@@ -105,7 +105,7 @@ export const advice = ({ total, game = 2048 }) => {
 
 export class Hosting extends EventEmitter {
     /* `x` is the launcher: folder, versions, java, instances, packs, jobs and the host */
-    constructor(x) { super(); this.x = x; this.all = new Map(); this.live = new Map(); this.picks = new Map(); this.sizes = new Map(); this.meter = new Meter(); this.wait = 90000; this.late = 40 }
+    constructor(x) { super(); this.x = x; this.all = new Map(); this.live = new Map(); this.picks = new Map(); this.sizes = new Map(); this.meter = new Meter(); this.wait = 90000 }
     get home() { return join(this.x.folder, 'servers') }
     /* Megabytes nobody uses right now */
     room() { return Math.floor(freemem() / MB) }
@@ -133,7 +133,7 @@ export class Hosting extends EventEmitter {
         })
     }
     state() { return { servers: this.list(), lan: lan(), advice: advice({ total: Math.floor(totalmem() / MB) }), free: this.room(), cores: cpus().length } }
-    tell() { if (this.telling) return; this.telling = setTimeout(() => { this.telling = null; this.emit('host', this.state()) }, this.late); this.telling.unref?.() }
+    tell() { if (this.telling) return; this.telling = setTimeout(() => { this.telling = null; this.emit('host', this.state()) }, 40); this.telling.unref?.() }
     kinds() { return Object.entries(KINDS).map(([id, x]) => ({ id, name: x.name, text: x.text, addons: x.addons, proxy: !!x.proxy, join: x.join ?? null })) }
     async measure(id) { this.sizes.set(id, await sizeOf(this.root(id))); this.tell(); return this.sizes.get(id) }
 

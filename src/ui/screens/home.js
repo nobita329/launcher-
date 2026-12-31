@@ -2,6 +2,7 @@ import { h, icon, button, iconButton, size } from '../dom.js'
 import { get, call, go, onProgress } from '../store.js'
 import { friends, valley, tile, stateOf, versionOf, playButton, running, blocks, PHASES, attempt, problemPlace, toast } from '../parts.js'
 import { units } from './instances.js'
+import { modes } from './modes.js'
 import { newInstance } from './new.js'
 
 /* The offer of the website and the newest articles. They come a moment later than the page, and stay away without internet */
@@ -23,7 +24,10 @@ const newsPlace = () => {
     return place
 }
 
-export default ({ instance: wanted }) => {
+export default route => {
+    // Which of the two ways to play is meant only once: afterwards the player goes from one to the other
+    const { instance: wanted, mode } = route
+    delete route.mode
     const { instances, job, settings } = get()
     const one = instances.find(x => x.id === (job?.instance ?? wanted ?? settings.current)) ?? instances[0]
     const problem = problemPlace()
@@ -46,7 +50,8 @@ export default ({ instance: wanted }) => {
         stops.push(onProgress(set))
         below = h('div', { class: 'work' }, left, right, bar)
     }
-    const others = instances.filter(x => x.id !== one.id)
+    const others = instances.filter(x => x.id !== one.id), ways = modes(one, mode)
+    stops.push(ways.stop)
     const choose = event => {
         document.querySelector('.menu')?.remove()
         const at = event.currentTarget.getBoundingClientRect()
@@ -70,6 +75,7 @@ export default ({ instance: wanted }) => {
                             instances.length > 1 && !job && iconButton('Choose another instance', 'chevron-down', { onclick: choose, 'aria-haspopup': 'menu' }))),
                     below)),
             h('div', { style: { 'margin-top': '1rem' } }, problem),
+            ways.node,
             h('div', { class: 'sec' }, h('h2', {}, others.length ? 'Your other instances' : 'More instances'), button('New instance', { icon: 'plus', onclick: newInstance })),
             others.length ? units(others.slice(0, 4)) : h('p', { class: 'hint' }, 'Add another one for a second version, or for a set of mods that should stay apart from this one.'), newsPlace())),
     }

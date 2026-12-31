@@ -11,7 +11,7 @@ import { inside, load, save } from './files.js'
 import { download, missing } from './download.js'
 import { Instances, memoryOf, versionName } from './instances.js'
 import { Java } from './java.js'
-import { commandLine, oldAssets, run, unpack } from './launch.js'
+import { commandLine, goesStraight, oldAssets, run, unpack } from './launch.js'
 import { Mods } from './mods.js'
 import { introduce } from './net.js'
 import { Hosting } from './hosting.js'
@@ -264,10 +264,11 @@ export class Launcher extends EventEmitter {
     repair(id) { this.idle(id); const one = this.instances.get(id); return this.work('repair', id, async job => { delete this.complete[this.mark(one)]; await this.prepare(one, { ...job, deep: true }); return true }) }
 
     /* With an address the game joins that server as soon as it has started */
-    play(id, address) {
+    /* With an address the game goes straight to that server, with a world of worldsOf straight into it */
+    play(id, address, token) {
         this.idle(id)
         const one = this.instances.get(id)
-        const wish = address ? addressOf(address) : null
+        const wish = address ? addressOf(address) : null, world = token ? basename(this.worldOf(id, token)) : null
         return this.work('play', id, async ({ signal, step }) => {
             step('check')
             this.looking?.abort(); this.looking = null
@@ -276,16 +277,16 @@ export class Launcher extends EventEmitter {
             const { version, program, files, assets } = await this.prepare(one, { signal, step })
             step('start')
             const server = wish && { address: wish.address, ...await target(wish) }
-            await this.start(one, { version, program, files, assets, account, server })
+            await this.start(one, { version, program, files, assets, account, server, world })
             return true
         })
     }
-    async start(one, { version, program, files, assets, account, server, features }) {
+    async start(one, { version, program, files, assets, account, server, world, features }) {
         const gameDir = this.instances.game(one.id)
         const natives = inside(this.instances.folder(one.id), 'natives')
         await unpack(natives, files.natives, version, this.system)
         const args = commandLine({
-            version, name: one.version, sys: this.system, account: { ...account, clientId: this.clientId }, memory: one.memory ?? this.settings.memory, own: one.jvm, classpath: files.classpath, log: files.log, natives, gameDir, server, features,
+            version, name: one.version, sys: this.system, account: { ...account, clientId: this.clientId }, memory: one.memory ?? this.settings.memory, own: one.jvm, classpath: files.classpath, log: files.log, natives, gameDir, server, world, features,
             assetsDir: join(this.folder, 'assets'), libraries: join(this.folder, 'libraries'), assets: { id: assets.id, legacyDir: await oldAssets(assets, this.folder, gameDir) }, launcher: { name: 'radhey-launcher', version: this.version },
         })
         const game = { stopped: false }
@@ -321,12 +322,19 @@ export class Launcher extends EventEmitter {
     async worldsOf(id) {
         const saves = join(this.instances.game(id), 'saves'), kept = join(this.instances.folder(id), 'backups'), backups = []
         for (const file of (await readdir(kept).catch(() => [])).filter(x => x.endsWith('.zip'))) { const info = await stat(join(kept, file)); backups.push({ file, size: info.size, time: info.mtimeMs }) }
-        return { worlds: (await worlds.saves([{ from: this.instances.get(id).name, folder: saves }])).map(({ path, ...rest }) => ({ ...rest, token: this.hosting.remember(path).token })), backups: backups.sort((a, b) => b.time - a.time) }
+        // Known as soon as the version was downloaded: can it open a world by itself, or does the player choose it in the game?
+        const sheet = await load(this.versions.path('versions', this.instances.get(id).version, `${this.instances.get(id).version}.json`))
+        return { straight: sheet ? goesStraight(sheet, 'singleplayer') : null, worlds: (await worlds.saves([{ from: this.instances.get(id).name, folder: saves }])).map(({ path, ...rest }) => ({ ...rest, token: this.hosting.remember(path).token })), backups: backups.sort((a, b) => b.time - a.time) }
+    }
+    /* The folder of a world that worldsOf has named, and only of this instance */
+    worldOf(id, token) {
+        const path = this.hosting.chosen(token)
+        if (dirname(path) !== join(this.instances.game(id), 'saves')) throw new LauncherError('BAD_INPUT', 'world')
+        return path
     }
     backupWorld(id, token) {
         this.idle(id)
-        const path = this.hosting.chosen(token), saves = join(this.instances.game(id), 'saves'), d = new Date(), two = x => String(x).padStart(2, '0')
-        if (dirname(path) !== saves) throw new LauncherError('BAD_INPUT', 'world')
+        const path = this.worldOf(id, token), saves = dirname(path), d = new Date(), two = x => String(x).padStart(2, '0')
         const to = join(this.instances.folder(id), 'backups', `${basename(path)} ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}.zip`)
         return this.work('backup', id, async ({ signal, step }) => { await worlds.free(path); await worlds.hand(saves, basename(path), to, { signal, progress: step('backup') }); return true })
     }
@@ -393,7 +401,7 @@ export const CALLS = {
     signIn: (x, way) => x.signIn(way), cancelSignIn: x => x.cancelSignIn(), openCodePage: x => x.openCodePage(), signOut: x => x.signOut(), look: x => x.look(),
     versions: x => x.list(), fabric: (x, id) => x.fabric(id), create: (x, wish) => x.create(wish), change: (x, id, patch) => x.change(id, patch), remove: (x, id) => x.remove(id),
     openFolder: (x, id) => x.openFolder(id), openLog: (x, id) => x.openLog(id), openLicences: x => x.host.licences(), windowColours: (x, look) => x.host.colours(look),
-    play: (x, id, address) => x.play(id, address), stop: (x, id) => x.stop(id), repair: (x, id) => x.repair(id), cancel: x => x.cancel(),
+    play: (x, id, address, token) => x.play(id, address, token), stop: (x, id) => x.stop(id), repair: (x, id) => x.repair(id), cancel: x => x.cancel(),
     mods: (x, id) => x.listMods(id), findMods: (x, id, words, from) => x.findMods(id, words, from), addMod: (x, id, project) => x.addMod(id, project), switchMod: (x, id, file, on) => x.turnMod(id, file, on), removeMod: (x, id, file) => x.removeMod(id, file),
     findPacks: (x, words, from) => x.findPacks(words, from), addPack: (x, project) => x.addPack(project), doctor: (x, id) => x.doctor(id),
     servers: x => x.servers.list(), addServer: (x, one) => x.servers.add(one ?? {}), removeServer: (x, id) => x.servers.remove(id), ping: (x, address) => ping(address),

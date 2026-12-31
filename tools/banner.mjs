@@ -22,7 +22,7 @@ p { color: #b4b4b8 }
 .facts { margin-top: 30px; font-weight: 600; font-size: 19px; color: #f4f4f4 }
 .edge { position: absolute; left: 556px; top: 72px; width: 860px; height: 700px; padding: 2px; background: #3a3a3e; clip-path: ${steps(16)} }
 .edge img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; clip-path: ${steps(15)} }
-</style><div class="words"><img src="${at('build/icon.png')}" alt=""><h1>Radhey Launcher</h1><p>Minecraft: Java Edition, mods and your own server in one window.</p><p class="facts">Windows 64-bit, version ${version}</p></div><div class="edge"><img src="${at('docs/home.png')}" alt=""></div>`)
+</style><div class="words"><img src="${at('build/icon.png')}" alt=""><h1>Radhey Launcher</h1><p>Minecraft: Java Edition. Single player, multiplayer and mods in one window.</p><p class="facts">Windows 64-bit, version ${version}</p></div><div class="edge"><img src="${at('docs/home.png')}" alt=""></div>`)
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
 const one = await browser.newPage({ viewport: { width: 1280, height: 640 } })
 await one.goto(pathToFileURL(page).href); await one.evaluate(() => document.fonts.ready); await one.screenshot({ path: join(root, 'docs', 'banner.png') })

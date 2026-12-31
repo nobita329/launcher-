@@ -10,7 +10,7 @@ import { openAddon } from './kit/index.js'
 
 const site = way => () => go('billing', { way })
 const PAGES = [
-    ['Play', 'home', () => go('home')], ['Instances', 'stack-2', () => go('instances')], ['Mods', 'puzzle', () => go('mods')], ['Modpacks', 'package', () => go('packs')], ['Skins', 'shirt', () => go('skins')], ['Hosting', 'server-2', () => go('hosting')], ['My servers', 'server-2', () => go('hosting', { tab: 'mine' })], ['Servers of friends', 'users', () => go('hosting', { tab: 'friends' })], ['Panel', 'gauge', () => go('panel')], ['Billing', 'receipt', () => go('billing')], ['Settings', 'adjustments', () => go('settings')],
+    ['Play', 'home', () => go('home')], ['Single player', 'world', () => go('home', { mode: 'single' })], ['Multiplayer', 'users', () => go('home', { mode: 'multi' })], ['Instances', 'stack-2', () => go('instances')], ['Mods', 'puzzle', () => go('mods')], ['Modpacks', 'package', () => go('packs')], ['Skins', 'shirt', () => go('skins')], ['Hosting', 'server-2', () => go('hosting')], ['My servers', 'server-2', () => go('hosting', { tab: 'mine' })], ['Servers of friends', 'users', () => go('hosting', { tab: 'friends' })], ['Panel', 'gauge', () => go('panel')], ['Billing', 'receipt', () => go('billing')], ['Settings', 'adjustments', () => go('settings')],
 ]
 const WEBSITE = [
     ['Services', 'server-2', '/services'], ['Invoices', 'receipt', '/invoices'], ['Support tickets', 'ticket', '/tickets'], ['Open a ticket', 'ticket', '/tickets/create'], ['Contact and Discord', 'headset', '/contact'],
@@ -29,12 +29,12 @@ export const openSearch = () => {
             return [
                 ...PAGES.map(([name, sign, run]) => ({ name, sign, run, kind: 'Page' })),
                 ...instances.map(x => ({ name: `Play ${x.name}`, sign: 'player-play', kind: `Minecraft ${x.version}`, run: () => { if (account && !job && !running.includes(x.id)) attempt('play', x.id); go(account ? 'home' : 'signin', { instance: x.id }) } })),
-                { name: 'New instance', sign: 'plus', kind: 'Action', run: () => newInstance() }, { name: 'Create a server', sign: 'plus', kind: 'Action', run: () => go('create', { fresh: true }) },
+                { name: 'New instance', sign: 'plus', kind: 'Action', run: () => newInstance() },
                 ...(servers()?.servers ?? []).flatMap(x => [{ name: x.name, sign: 'adjustments', kind: 'On this PC', run: () => go('host', { id: x.id }) }, { name: `Console of ${x.name}`, sign: 'terminal-2', kind: 'On this PC', run: () => go('host', { id: x.id, tab: 'console' }) }, ...!isOn(x) ? [{ name: `Start ${x.name}`, sign: 'player-play', kind: 'On this PC', run: () => { go('host', { id: x.id }); startServer(x) } }] : [], ...!x.proxy ? [{ name: `Join ${x.name}`, sign: 'device-gamepad-2', kind: 'On this PC', run: () => joinOwn(x) }] : []]),
                 ...known().flatMap(x => [{ name: x.name, sign: 'server-2', kind: 'Your server', run: () => go('cloud', { id: x.id }) }, ...x.game && x.address ? [{ name: `Join ${x.name}`, sign: 'device-gamepad-2', kind: 'Your server', run: () => joinServer(x) }] : []]),
                 ...saved.map(x => ({ name: `Join ${x.name}`, sign: 'device-gamepad-2', kind: x.address, run: () => joinServer(x) })),
                 // every add-on of every server, by its name in the panel
-                ...(servers()?.servers ?? []).flatMap(x => fitting(x).filter(y => !y.page && y.tab !== 'console').map(y => ({ name: `${y.name} of ${x.name}`, sign: y.sign, kind: 'On this PC', run: () => openAddon(x.id, y) }))), { name: 'Importer', sign: 'file-import', kind: 'Copy a server over SFTP', run: () => go('import') },
+                ...(servers()?.servers ?? []).flatMap(x => fitting(x).filter(y => y.tab !== 'console').map(y => ({ name: `${y.name} of ${x.name}`, sign: y.sign, kind: 'On this PC', run: () => openAddon(x.id, y) }))),
                 ...known().flatMap(x => cloudPages(x).filter(([title]) => title !== 'Your account').flatMap(([, all]) => all.map(y => ({ name: `${y.name} of ${x.name}`, sign: y.sign, kind: 'Your server', run: () => go('panel', { way: y.way }) })))),
                 ...WEBSITE.map(([name, sign, way]) => ({ name, sign, kind: 'Radhey Host', run: site(way) })),
                 ...[['dark', 'Dark look', 'moon'], ['light', 'Light look', 'sun'], ['system', 'Look of the system', 'device-desktop']].filter(([x]) => x !== settings.look).map(([look, name, sign]) => ({ name, sign, kind: 'Action', run: () => attempt('settings', { look }) })),

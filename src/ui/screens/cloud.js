@@ -1,12 +1,12 @@
 /* One server at Radhey Host: its load and buttons, how long it is paid, and every page and add-on of the panel for it. They open
    inside the launcher, already signed in, so nothing has to be built twice and what the panel can do it can do here. */
 import { h, icon, button, day } from '../dom.js'
-import { call, go } from '../store.js'
+import { go } from '../store.js'
 import { notice, problemPlace, state } from '../parts.js'
 import { cloudPages, missingKeys } from '../kit/list.js'
 import { names } from '../kit/small.js'
 import { cloudRow, known, lookAt, refreshCloud } from './servers.js'
-import { plate, waiting } from '../plates.js'
+import { waiting } from '../plates.js'
 
 /* { word, kind } about the time that is paid, or null when the panel says nothing */
 export const paid = ({ timer }, now = Date.now()) => {
@@ -29,7 +29,6 @@ export default ({ id }) => {
             h('div', { class: 'tools flat' }, h('div', { class: 'search' }, icon('search'), search)), grid,
             (one.minecraft || one.game) && off.length > 0 && h('p', { class: 'hint' }, `Not switched on for this server in the panel: ${off.join(', ')}.`),
             at && names({ host: at[1], port: Number(at[2] ?? 25565) }),
-            one.far && plate('A copy on this PC', h('div', { class: 'body' }, h('p', {}, 'Worlds, plugins and settings come to this PC over SFTP, for example to try something out. The server at Radhey Host stays as it is.')), h('footer', {}, button('Copy it to this PC', { icon: 'download', onclick: async () => { const user = (await call('panelAccount').catch(() => null))?.user; go('import', { address: `sftp://${one.far.host}:${one.far.port}`, user: user ? `${user}.${id}` : '' }) } }))),
         ].filter(Boolean))
         lookAt(one).then(() => alive && row.set())
     }

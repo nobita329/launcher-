@@ -12,13 +12,15 @@ const STATES = { running: ['ok', 'Running'], starting: ['wait', 'Starting'], sto
 // Servers that let many versions in name several, and then none of them is the one
 const plainVersion = text => { const all = (text ?? '').match(/\d+\.\d+(?:\.\d+)?/g) ?? []; return all.length === 1 ? all[0] : null }
 const enter = (one, address) => { attempt('play', one.id, address); go('home', { instance: one.id }) }
-export const joinServer = ({ name, address, version }) => {
+/* `at` is the instance that is chosen already: it is taken when its version fits */
+export const joinServer = ({ name, address, version, at }) => {
     const { account, instances, job } = get()
     if (!account) { toast('Sign in with Microsoft first, then join', 'bad'); return go('signin') }
     if (job) return toast('Wait until the download is done', 'bad')
     const wish = plainVersion(version)
     const fits = instances.filter(x => x.version === wish)
-    if (fits.length === 1) return enter(fits[0], address)
+    const one = fits.length === 1 ? fits[0] : fits.find(x => x.id === at)
+    if (one) return enter(one, address)
     const list = [...fits, ...instances.filter(x => x.version !== wish)]
     dialog(close => h('div', {}, h('header', {}, h('h2', {}, `Join ${name}`), h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: close }, icon('x'))),
         h('div', { class: 'body' }, h('p', { class: 'hint' }, wish ? `The server says it runs ${version}. ${fits.length ? 'These instances fit.' : 'None of your instances has this version. Some servers let other versions in too.'}` : version ? `The server says: ${version}. Choose the instance to join with.` : 'Choose the instance to join with. Its version has to fit the server.'),
@@ -103,7 +105,7 @@ export { row as cloudRow, look as lookAt, refresh as refreshCloud }
 
 /* ---- saved ---- */
 const pings = new Map()
-const savedRow = (one, gone) => {
+const savedRow = (one, at, gone) => {
     const picture = h('span', { class: 'tile' }, icon('server-2')), about = h('small', {}, 'Asking the server'), light = h('span')
     const set = () => {
         const now = pings.get(one.address)
@@ -113,7 +115,7 @@ const savedRow = (one, gone) => {
         if (now.icon) picture.replaceChildren(h('img', { src: now.icon, alt: '' }))
     }
     set()
-    return { set, node: h('li', { class: 'unit saved' }, picture, h('div', { class: 'open' }, h('b', {}, one.name), about), light, h('div', { class: 'row' }, iconButton(`Copy the address of ${one.name}`, 'copy', { onclick: () => copy(one.address) }), iconButton(`Remove ${one.name}`, 'trash', { onclick: () => gone(one) }), button('Join', { icon: 'device-gamepad-2', onclick: () => joinServer({ ...one, version: pings.get(one.address)?.version }) }))) }
+    return { set, node: h('li', { class: 'unit saved' }, picture, h('div', { class: 'open' }, h('b', {}, one.name), about), light, h('div', { class: 'row' }, iconButton(`Copy the address of ${one.name}`, 'copy', { onclick: () => copy(one.address) }), iconButton(`Remove ${one.name}`, 'trash', { onclick: () => gone(one) }), button('Join', { icon: 'device-gamepad-2', 'aria-label': `Join ${one.name}`, onclick: () => joinServer({ ...one, at, version: pings.get(one.address)?.version }) }))) }
 }
 export const addServer = done => {
     const name = h('input', { class: 'input', id: 'server-name', maxlength: 40, placeholder: 'Friends SMP', autocomplete: 'off', spellcheck: 'false' })
@@ -155,12 +157,12 @@ export const cloudPart = ({ changed = () => {}, quiet } = {}) => {
     return { node, stop: () => { alive = false; clearInterval(clock) }, filter: run => { fits = run; sift() } }
 }
 
-export const savedPart = () => {
+export const savedPart = ({ at } = {}) => {
     let alive = true, saved = [], lines = []
     const node = h('div', { class: 'stack' })
     const draw = () => {
-        lines = saved.map(one => savedRow(one, async x => { if (await ask({ title: `Remove ${x.name}?`, text: 'Only from this list. The server itself stays as it is.', yes: 'Remove' })) { await attempt('removeServer', x.id); await read() } }))
-        node.replaceChildren(saved.length ? h('ul', { class: 'units' }, lines.map(x => x.node)) : h('section', { class: 'plate' }, h('div', { class: 'none' }, friends('look'), h('b', {}, 'No saved server yet'), h('p', {}, 'Save the servers of your friends here. You see who is online, and Join takes you straight in.'), button('Add a server', { icon: 'plus', onclick: () => addServer(read) }))))
+        lines = saved.map(one => savedRow(one, at, async x => { if (await ask({ title: `Remove ${x.name}?`, text: 'Only from this list. The server itself stays as it is.', yes: 'Remove' })) { await attempt('removeServer', x.id); await read() } }))
+        node.replaceChildren(saved.length ? h('ul', { class: 'units' }, lines.map(x => x.node)) : h('section', { class: 'plate' }, h('div', { class: 'none' }, !at && friends('look'), h('b', {}, 'No saved server yet'), h('p', {}, 'Save the servers of your friends here. You see who is online, and Join takes you straight in.'), button('Add a server', { icon: 'plus', onclick: () => addServer(read) }))))
     }
     const askAll = () => Promise.all(saved.map(async (one, i) => { pings.set(one.address, await call('ping', one.address).catch(() => ({ online: false }))); if (alive) lines[i]?.set() }))
     const read = async () => { saved = await call('servers').catch(() => []); if (alive) { draw(); askAll() } }

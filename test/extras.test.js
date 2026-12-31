@@ -54,7 +54,7 @@ test('worlds of an instance: a backup, and back next to the old one', async () =
     const w = await world(), x = w.launcher
     try {
         const { id } = await x.create({ name: 'Survival', version: '26.4.1', loader: null }), saves = join(x.instances.game(id), 'saves'), folder = join(saves, 'New World')
-        assert.deepEqual(await x.worldsOf(id), { worlds: [], backups: [] })
+        assert.deepEqual(await x.worldsOf(id), { straight: null, worlds: [], backups: [] })
         await mkdir(folder, { recursive: true }); await save(folder, 'My valley')
         const [one] = (await x.worldsOf(id)).worlds; assert.deepEqual([one.name, one.version, one.path], ['My valley', '26.4.1', undefined])
         await x.backupWorld(id, one.token); const [kept] = (await x.worldsOf(id)).backups; assert.match(kept.file, /^New World \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.zip$/)

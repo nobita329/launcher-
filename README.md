@@ -11,6 +11,7 @@ Yeh official Minecraft product nahi hai, aur Mojang ya Microsoft se approved ya 
 ## Isme kya hai
 
 - **Seedha khulta hai, bina login ke.** Login sirf Panel aur Billing ka hai (neeche baayein **Sign in**). Microsoft wala page sirf tab aata hai jab koi **Play** dabata hai: Minecraft khud poochta hai ki game kisne kharida hai.
+- **Single player aur Multiplayer**, dono Play page par: apni worlds, ek click mein seedha us world ke andar (Minecraft 1.20 aur naye; purane version mein game khulta hai aur world wahan chuni jati hai). Multiplayer mein apne aur doston ke servers, players ki ginti ke saath, aur **Join** seedha andar.
 - **Apna poora launcher:** Play game ko yahin download karke yahin se chalata hai. Koi doosra launcher nahi chahiye.
 - **Kamzor internet par bhi download:** download ke beech net toote to launcher 2 minute tak intezaar karta hai, screen par batata hai, aur kati hui file wahin se jodta hai (Range). Har file ka checksum jaancha jata hai. Instance ke page par **Download the game** se game sign-in se pehle bhi utar sakta hai; khelne ke liye account chahiye.
 - Koi bhi Minecraft version; har instance ka alag folder: apni worlds, settings aur mods.
@@ -20,30 +21,17 @@ Yeh official Minecraft product nahi hai, aur Mojang ya Microsoft se approved ya 
 - **Modpacks:** Modrinth ka Fabric modpack ek click mein apna alag instance ban jata hai.
 - **Crash Doctor:** game band ho jaye to log padh kar batata hai kya hua, kitna pakka hai, aur kya karna hai.
 - **Skins:** apni skins ek jagah, ek click mein badlein. **One-click sets:** FPS, HUD, zoom, minimap, voice chat jaise mods ek saath, sab Modrinth se.
-- **Worlds:** har world ka backup, aur "With friends": us world ki copy se server. Game mein khuli hui world ki copy nahi banti, kyunki woh kharab hoti.
+- **Backups of worlds:** har world ka backup, aur wapas laana purani ke bagal mein. Game mein khuli hui world ki copy nahi banti, kyunki woh kharab hoti.
 - Dark, light ya computer ke hisaab se. RAM ki setting, har instance ke apne Java options, "Check all files", log, saaf error messages.
 
-### Hosting: server isi PC par, muft
+### Is PC par server
 
-![Server ke add-ons](docs/add-ons.png)
-
-- **Create server**, 6 steps: naya server, single player world, modpack, instance, zip, purana server ya backup se. Paper, Vanilla, Fabric, Purpur, Folia, Quilt, NeoForge, Forge, Velocity, ya apni `.jar`. Sahi Java aur server ki file apne aap aati hai, checksum ke saath.
-- Minecraft ka EULA launcher khud kabhi accept nahi karta: woh box aap tick karte hain.
-- Start, Stop, Restart, **Start and join**, console, CPU aur memory ke asli graph, crash par dobara start (10 minute mein 3 baar tak), tray mein chalta rahe, Windows ke saath start.
-- Single player world hamesha **copy** hoti hai; asli save ko launcher nahi chhoota.
-- Server isi PC par hai, isliye **PC band to server band**. Doston ke liye ghar ke network ka pata seedha chalta hai; internet se aane ke liye router mein port forwarding chahiye (Network tab batata hai kaise). Launcher firewall ya router ko khud nahi badalta.
-
-**Theme ke saare add-ons, A se Z** (Hosting → server → **Add-ons**, ya Ctrl K):
-
-Activity, Backups, Console, Crash Doctor, Data Packs, DNS Records, File Manager, Game Rules, Importer (doosre host se SFTP), Lag Analyzer, Modpacks, Mods, Network, Player Manager, Plugins (Modrinth, Hangar, SpigotMC), Schedules, Server Config, Startup, Versions, World Installer, World Manager, World Map.
-
-Databases, Server Expiry, Subdomains aur Users sirf Radhey Host ke server ke liye hain (inhe panel chahiye). Radhey Host wale server ke page par panel ke saare pages aur add-ons ek click par khulte hain, expiry aur **Renew** ke saath.
-
-![World Map](docs/world-map.png)
+Naya server banane ke saare raaste 0.7.0 mein hata diye gaye: **Create server**, "With friends", Importer, aur modpack se server. Jo server purane version mein bana tha, woh apne console, backups, settings aur add-ons ke saath chalta rehta hai; sirf tab Hosting mein "This PC", **Backups** aur **Settings** dikhte hain.
 
 ### Radhey Host
 
 - **Servers:** panel wale servers apne CPU, RAM aur disk ke saath. Start, Stop, Restart, Console, aur **Join**, jo Minecraft ko seedha us server mein kholta hai. Doston ke server bhi save hote hain, players ki ginti ke saath.
+- Radhey Host wale server ke page par panel ke saare pages aur add-ons ek click par khulte hain, expiry aur **Renew** ke saath.
 - **Panel** (`dash.radheyhost.in`) aur **Billing** (`radheyhost.in`) launcher ke andar: services, invoices, tickets, plans, tools, guides. Payment ki window bhi yahin khulti hai; doosri websites ke link browser mein.
 - **Ctrl K:** har page, instance, server aur tool ek jagah se.
 - Home par website ka chalu offer aur blog ke naye articles.
@@ -78,7 +66,7 @@ Naye apps ko Minecraft API ke liye Mojang ki manzoori chahiye: [aka.ms/mce-revie
 
 `config/app.json` mein `clientId` mein likhein aur installer dobara banayein (`npm run installer`). ID password nahi hai, use app mein rakhna theek hai. Jab tak ID nahi hai, sign-in ka button saaf bata deta hai ki Microsoft wala login abhi taiyaar nahi hai.
 
-`config/app.json` mein `userAgent` bhi hai. Modrinth chahta hai ki isme app ka naam aur aapka contact ho, jaise `radhey-launcher/0.6.2 (contact address)`. Maine aapki jaankari khud se nahi daali.
+`config/app.json` mein `userAgent` bhi hai. Modrinth chahta hai ki isme app ka naam aur aapka contact ho, jaise `radhey-launcher/0.7.0 (contact address)`. Maine aapki jaankari khud se nahi daali.
 
 ## Installer
 
@@ -105,7 +93,7 @@ Uninstall karne par worlds aur settings rehti hain.
 
 ## Code
 
-Electron 45, bina kisi UI framework ke. Ek hi runtime package hai, `ssh2` (Importer ke SFTP ke liye). Electron isliye, kyunki uska Chromium theme ke kate hue corners (`corner-shape`) seedha dikhata hai aur Windows installer Linux par bhi ban jata hai.
+Electron 45, bina kisi UI framework ke. Ek hi runtime package hai, `ssh2` (SFTP ke liye; uska page, Importer, 0.7.0 mein hata, code aur uske tests abhi hain). Electron isliye, kyunki uska Chromium theme ke kate hue corners (`corner-shape`) seedha dikhata hai aur Windows installer Linux par bhi ban jata hai.
 
 ```
 src/core   kaam: download, Java, sign-in, start, mods, modpacks, hosting, add-ons, SFTP, panel, Crash Doctor (Electron ke bina bhi chalta hai)
@@ -159,6 +147,12 @@ tools/box/windows.sh
 
 ## Kya test hua
 
+**31 December 2026, Windows 11 (0.7.0):** Play page par Single player aur Multiplayer; server banane ka option hata.
+
+- 86 unit tests pass. Asli app par nakli servers ke saath 41 steps pass (24 game, 17 Radhey Host): khaali list, world par ek click, Multiplayer se Join, aur kahin bhi server banane ka button nahi.
+- Installer 0.7.0 isi PC par 0.6.1 ke upar install hua, purana instance "Ready" raha, har file ka checksum mila, dono tab chale.
+- Asli Minecraft 26.4.1 ki version file mein world ko seedha kholne ka switch maujood hai. Asli account ke saath world ka khulna abhi nahi dekha gaya, kyunki sign-in ki client ID baaki hai.
+
 **31 December 2026, Windows 11 (0.6.2):** Create and start ke baad kabhi-kabhi "This server is gone" dikhta tha aur server chalu nahi hota tha. Wajah: naye server ka page, servers ki taaza list aane se pehle khul jata tha. Ab launcher pehle list laata hai. App test ab dheere computer ko har baar khelta hai: purane code par woh fail hua, naye par pass.
 
 - 85 unit tests, aur asli app par game aur hosting ke 24 steps, sab pass. Panel aur Billing ke steps is baar nahi chale; unka code nahi badla.
@@ -207,6 +201,6 @@ Abhi baaki: agar download shuru hote waqt hi internet band ho (abhi kuch bhi nah
 - CurseForge (apni API key chahiye), launcher ke andar friends list, chat aur roles (inke liye apna backend chahiye), kai Microsoft accounts ek saath: abhi nahi hain, aur launcher inhe dikhata bhi nahi.
 - Spigot aur BungeeCord ki file unke banane wale seedha nahi dete; apni `.jar` se chalte hain.
 - SmartScreen, antivirus, uninstall, asli multiplayer server par Join, Game Pass account.
-- **Game** Forge, NeoForge aur Quilt ke saath nahi khulta, sirf Fabric (modpacks bhi). Server inke saath ban jata hai. Launcher khud ko update nahi karta. Mac aur Linux ke installer nahi bane.
+- **Game** Forge, NeoForge aur Quilt ke saath nahi khulta, sirf Fabric (modpacks bhi). Launcher khud ko update nahi karta. Mac aur Linux ke installer nahi bane.
 
 Licences: [LICENCES.txt](LICENCES.txt)

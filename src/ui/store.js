@@ -23,8 +23,6 @@ export const onTrouble = run => { troubles.add(run) }
 /* The panel or the website inside the launcher went somewhere */
 export const onSite = run => { sites.add(run); return () => sites.delete(run) }
 export const servers = () => host
-/* The news about them comes a moment after the answer to a call. Whoever needs a server that was just made asks for the list first */
-export const freshServers = async () => { host = await call('host:state'); hosts.forEach(run => run()) }
 export const onServers = run => { hosts.add(run); return () => hosts.delete(run) }
 /* What a server writes: { id, lines } */
 export const onLines = run => { lines.add(run); return () => lines.delete(run) }

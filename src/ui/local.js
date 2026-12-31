@@ -76,7 +76,6 @@ export const moreMenu = (one, gone = () => {}) => event => {
         ['folder', 'Open folder', () => attempt('host:folder', one.id)],
         ['archive', 'Back up now', async () => { if (await attempt('host:backup', one.id)) toast('Backup made') }, { disabled: !!get().job }],
         one.addons === 'mods' && one.kind === 'fabric' && ['send', 'Pack for friends', async () => { const made = await attempt('host:share', one.id); if (made) toast(`Saved with ${made.mods} mods`) }, { disabled: !!get().job }],
-        ['copy', 'Copy without its worlds', async () => { const made = await attempt('host:twin', one.id); if (made) toast('Copied') }, { disabled: on || !!get().job }],
         ['trash', 'Delete server', async () => { if (await deleteServer(one)) gone() }, { bad: true, disabled: on }],
     ])
 }

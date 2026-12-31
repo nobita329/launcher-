@@ -34,7 +34,7 @@ export const world = async (change = {}) => {
         downloads: { client: put('/client.jar', 'the game'), server: put('/server.jar', 'the server') },
         libraries: [{ name: 'a:b:1', downloads: { artifact: { path: 'a/b/1/b-1.jar', ...lib } } }, { name: 'w:w:1', rules: [{ action: 'allow', os: { name: 'osx' } }], downloads: { artifact: { path: 'w/w/1/w-1.jar', ...other } } }],
         arguments: { 'default-user-jvm': [{ value: ['-XX:+UseZGC'] }], jvm: ['-Djava.library.path=${natives_directory}/java', '-cp', '${classpath}'],
-            game: ['--username', '${auth_player_name}', '--uuid', '${auth_uuid}', '--accessToken', '${auth_access_token}', { rules: [{ action: 'allow', features: { is_demo_user: true } }], value: '--demo' }] },
+            game: ['--username', '${auth_player_name}', '--uuid', '${auth_uuid}', '--accessToken', '${auth_access_token}', { rules: [{ action: 'allow', features: { is_demo_user: true } }], value: '--demo' }, { rules: [{ action: 'allow', features: { is_quick_play_singleplayer: true } }], value: ['--quickPlaySingleplayer', '${quickPlaySingleplayer}'] }] },
         logging: { client: { argument: '-Dlog4j.configurationFile=${path}', file: { id: 'log.xml', ...put('/log.xml', '<x/>') } } },
         ...change.version,
     }

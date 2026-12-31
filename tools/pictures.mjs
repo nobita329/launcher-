@@ -23,7 +23,7 @@ const tab = name => p => p.locator('.tabs').getByRole('tab', { name, exact: true
 const hosting = name => async p => { await menu('Hosting')(p); await tab(name)(p) }
 const host = name => async p => { await hosting('My servers')(p); await press('Manage Friends SMP')(p); if (name) await tab(name)(p) }
 const kit = (name, more) => async p => { await host('Add-ons')(p); if (name) await p.locator(`[data-key="kit-${name}"]`).click(); await p.waitForTimeout(150); await more?.(p) }
-const create = (way, steps = 0) => async p => { await menu('Hosting')(p); await press('Create server')(p); await p.getByRole('button', { name: 'Use the recommended settings' }).waitFor(); if (way) await p.getByRole('radio', { name: way }).check({ force: true }); for (let i = 0; i < steps; i++) { await press('Next')(p); await p.waitForTimeout(60) } }
+const multi = p => p.getByRole('tab', { name: 'Multiplayer' }).click(), single = p => p.getByRole('tab', { name: 'Single player' }).click()
 const toPlay = p => p.locator('.hero .btn-main').click()
 const SCREENS = {
     account: { state: { account: null }, run: p => p.locator('[data-key=me]').click() }, 'account-out': { state: { account: null }, fail: { panelAccount: problem('PANEL_SIGN_IN') }, run: p => p.locator('[data-key=me]').click() },
@@ -33,7 +33,7 @@ const SCREENS = {
     'sign-in-refused': { state: { account: null }, fail: { signIn: problem('NOT_OWNED') }, run: async p => { await toPlay(p); await press('Sign in with Microsoft')(p) } },
     'sign-in-not-ready': { state: { account: null }, fail: { signIn: problem('NO_CLIENT_ID') }, run: async p => { await toPlay(p); await press('Sign in with Microsoft')(p) } },
     'google-panel': { run: async p => { await hosting('My servers')(p); await p.evaluate(() => window.__show({ state: { google: 'panel' } })) } }, 'google-not-ready': { fail: { panelConnect: problem('GOOGLE_NOT_READY', { host: 'dash.radheyhost.in' }), panelServers: problem('PANEL_SIGN_IN') }, run: async p => { await hosting('My servers')(p); await press('Continue with Google')(p) } },
-    home: {}, 'home-menu': { run: press('Choose another instance') },
+    home: { run: single }, 'home-multi': { run: multi }, 'home-none': { state: { settings: { current: 'plain-newest-02' } }, run: single }, 'home-old': { state: { settings: { current: 'old-world-11' } }, run: single }, 'home-menu': { run: press('Choose another instance') },
     'home-download': { state: { job } },
     'home-waiting': { state: { job: { ...job, speed: 0, waiting: true } } },
     'home-running': { state: { running: ['survival-7f3a'] } },
@@ -49,13 +49,11 @@ const SCREENS = {
     'mods-no-loader': { state: { settings: { current: 'old-world-11' } }, run: menu('Mods') },
     settings: { run: menu('Settings') },
     'home-guest': { state: { account: null } }, 'settings-guest': { state: { account: null }, run: menu('Settings') }, 'skins-guest': { state: { account: null }, run: menu('Skins') },
-    hosting: { run: menu('Hosting') }, 'hosting-mine': { run: hosting('My servers') }, 'hosting-plans': { run: hosting('Cloud plans') }, 'hosting-friends': { run: hosting('Friends') }, 'hosting-backups': { run: hosting('Backups') }, 'hosting-settings': { run: hosting('Settings') },
+    hosting: { run: menu('Hosting') }, 'hosting-none': { none: true, run: menu('Hosting') }, 'hosting-mine-none': { none: true, run: hosting('My servers') }, 'hosting-mine': { run: hosting('My servers') }, 'hosting-plans': { run: hosting('Cloud plans') }, 'hosting-friends': { run: hosting('Friends') }, 'hosting-backups': { run: hosting('Backups') }, 'hosting-settings': { run: hosting('Settings') },
     'hosting-signed-out': { fail: { panelServers: problem('PANEL_SIGN_IN') }, run: hosting('My servers') },
     'hosting-join': { run: async p => { await hosting('My servers')(p); await p.locator('.server:not(.local)').getByRole('button', { name: 'Join' }).first().click() } },
     'hosting-ask': { run: async p => { await hosting('My servers')(p); await p.locator('.server.local').getByRole('button', { name: 'Join' }).first().click() } },
     'hosting-add': { run: async p => { await hosting('Friends')(p); await press('Add a server')(p) } },
-    create: { run: create() }, 'create-save': { run: create('My single player world') }, 'create-pack': { run: create('A modpack') }, 'create-software': { run: create(null, 1) }, 'create-about': { run: create(null, 2) }, 'create-world': { run: create(null, 3) }, 'create-power': { run: create(null, 4) }, 'create-check': { run: create(null, 5) },
-    'create-going': { state: { job: { kind: 'host', server: 'x', name: 'My server', phase: 'server', done: 41e6, total: 64e6, speed: 8e6 } }, run: async p => { await create(null, 5)(p); await p.locator('#eula').check(); await p.evaluate(() => { window.__calls ??= {}; window.__wait = true }); await press('Create and start')(p) } },
     host: { run: host() }, 'host-console': { run: host('Console') }, 'host-players': { run: host('Players') }, 'host-worlds': { run: host('Worlds') }, 'host-plugins': { run: host('Plugins') }, 'host-files': { run: host('Files') }, 'host-backups': { run: host('Backups') }, 'host-schedule': { run: host('Schedule') }, 'host-network': { run: host('Network') }, 'host-settings': { run: host('Settings') },
     'host-menu': { run: async p => { await host()(p); await press('More')(p) } },
     'host-file': { run: async p => { await host('Files')(p); await p.getByRole('button', { name: /server.properties/ }).first().click() } },
@@ -63,7 +61,6 @@ const SCREENS = {
     'kit-dns': { run: kit('DNS Records', async p => { await p.getByLabel('Your name').fill('play.example.com'); await press('Check')(p) }) }, 'kit-map': { run: kit('World Map', async p => { await p.waitForFunction(() => document.querySelector('.map-busy')?.hidden, null, { timeout: 60000 }); await p.locator('.map').hover({ position: { x: 300, y: 200 } }) }) },
     'kit-player': { run: async p => { await host('Players')(p); await press('Details of SamplePlayer')(p); await p.waitForTimeout(150); await p.locator('.item:not(.empty)').nth(3).hover() } }, 'kit-find': { found, run: async p => { await host('Plugins')(p); await p.getByRole('tab', { name: 'Find plugins' }).click() } }, 'kit-news': { run: async p => { await host('Plugins')(p); await p.getByRole('tab', { name: /^Installed/ }).click(); await press('Look for updates')(p) } },
     'file-menu': { run: async p => { await host('Files')(p); await press('More for server.properties')(p) } }, 'file-old': { run: async p => { await host('Files')(p); await press('More for server.properties')(p); await p.getByRole('menuitem', { name: 'Earlier versions' }).click(); await p.locator('.dialog .pick').first().click() } },
-    import: { run: async p => { await host('Add-ons')(p); await p.locator('[data-key="kit-Importer"]').click() } }, 'import-files': { run: async p => { await host('Add-ons')(p); await p.locator('[data-key="kit-Importer"]').click(); if (await p.getByLabel('SFTP address').count()) { await p.getByLabel('SFTP address').fill('sftp://node.example.com:2022'); await press('Connect')(p) } } },
     cloud: { run: async p => { await hosting('My servers')(p); await press('Manage Survival server')(p) } },
     skins: { run: menu('Skins') }, 'mods-sets': { mods: installed, run: async p => { await menu('Mods')(p); await p.getByRole('tab', { name: 'One-click sets' }).click() } },
     worlds: { run: async p => { await menu('Instances')(p); await p.locator('.open').first().click(); await p.getByRole('button', { name: /^Worlds/ }).click() } },

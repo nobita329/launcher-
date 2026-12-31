@@ -134,8 +134,7 @@ else {
         // how much memory is free on the computer of the tests is not what they are about
         if (testing?.room) launcher.hosting.room = () => testing.room
         // and a slow computer, where the news about a server comes after the answer to a call, is played every time
-        if (testing?.late) launcher.hosting.late = testing.late
-        launcher.on('host', () => { if (tray) intray() })
+            launcher.on('host', () => { if (tray) intray() })
         // The pages of Radhey Host follow the look of the launcher
         const theme = () => { if (nativeTheme.themeSource !== launcher.settings.look) nativeTheme.themeSource = launcher.settings.look }
         launcher.on('state', theme)
