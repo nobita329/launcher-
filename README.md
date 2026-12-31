@@ -47,6 +47,8 @@ Bina game kharide khelne ka koi raasta isme nahi hai.
 
 Hosting, Panel aur Billing iske bina bhi chalte hain. Launcher players se koi ID nahi maangta, aur shuru mein koi login bhi nahi; yeh ek baar aapko karna hai.
 
+**Haal (31 December 2026):** app ban gaya hai aur uski ID `config/app.json` mein hai (0.7.1). Microsoft ID ko, code wale sign-in ko aur `http://localhost` wale raste ko maanta hai. Baaki: Mojang ki manzoori (neeche 2), aur asli account se pehla sign-in.
+
 ### 1. Microsoft par app banayein
 
 Microsoft ab har app ke liye ek "directory" (tenant) maangta hai; sirf Outlook ya Gmail wale account se seedha app nahi banta ([Microsoft ka jawab](https://learn.microsoft.com/en-us/answers/questions/1663127/question-regarding-notification-about-being-requir)). Directory free Azure account ya Microsoft 365 Developer Program se milti hai. Wahan ke kuch logon ne likha hai ki sign-up mein card ki jaankari maangi gayi.
@@ -66,7 +68,7 @@ Naye apps ko Minecraft API ke liye Mojang ki manzoori chahiye: [aka.ms/mce-revie
 
 `config/app.json` mein `clientId` mein likhein aur installer dobara banayein (`npm run installer`). ID password nahi hai, use app mein rakhna theek hai. Jab tak ID nahi hai, sign-in ka button saaf bata deta hai ki Microsoft wala login abhi taiyaar nahi hai.
 
-`config/app.json` mein `userAgent` bhi hai. Modrinth chahta hai ki isme app ka naam aur aapka contact ho, jaise `radhey-launcher/0.7.0 (contact address)`. Maine aapki jaankari khud se nahi daali.
+`config/app.json` mein `userAgent` bhi hai. Modrinth chahta hai ki isme app ka naam aur aapka contact ho, jaise `radhey-launcher/0.7.1 (contact address)`. Maine aapki jaankari khud se nahi daali.
 
 ## Installer
 
@@ -147,11 +149,13 @@ tools/box/windows.sh
 
 ## Kya test hua
 
+**31 December 2026, Windows 11 (0.7.1):** Microsoft ki client ID lagi. Asli Microsoft server se poocha gaya, bina kisi login ke: ID maani gayi, code mila, browser wala page "Sign in to your Microsoft account" tak khula. Galat ID aur galat wapsi ka pata usi jaanch mein mana hue. 86 unit tests aur asli app par 41 steps pass. Installer 0.7.1 isi PC par 0.7.0 ke upar install hua, aur install kiye hue launcher ko bhi asli Microsoft se code mila.
+
 **31 December 2026, Windows 11 (0.7.0):** Play page par Single player aur Multiplayer; server banane ka option hata.
 
 - 86 unit tests pass. Asli app par nakli servers ke saath 41 steps pass (24 game, 17 Radhey Host): khaali list, world par ek click, Multiplayer se Join, aur kahin bhi server banane ka button nahi.
 - Installer 0.7.0 isi PC par 0.6.1 ke upar install hua, purana instance "Ready" raha, har file ka checksum mila, dono tab chale.
-- Asli Minecraft 26.4.1 ki version file mein world ko seedha kholne ka switch maujood hai. Asli account ke saath world ka khulna abhi nahi dekha gaya, kyunki sign-in ki client ID baaki hai.
+- Asli Minecraft 26.4.1 ki version file mein world ko seedha kholne ka switch maujood hai. Asli account ke saath world ka khulna abhi nahi dekha gaya, kyunki tab sign-in ki client ID nahi thi.
 
 **31 December 2026, Windows 11 (0.6.2):** Create and start ke baad kabhi-kabhi "This server is gone" dikhta tha aur server chalu nahi hota tha. Wajah: naye server ka page, servers ki taaza list aane se pehle khul jata tha. Ab launcher pehle list laata hai. App test ab dheere computer ko har baar khelta hai: purane code par woh fail hua, naye par pass.
 
@@ -193,7 +197,7 @@ Abhi baaki: agar download shuru hote waqt hi internet band ho (abhi kuch bhi nah
 
 ## Kya test nahi hua
 
-- **Asli Microsoft sign-in.** Client ID aur Mojang ki manzoori ke bina ho hi nahi sakta. Isliye asli game sirf Mojang ke demo mode mein khula hai, kisi asli account se abhi nahi.
+- **Asli Microsoft sign-in.** Client ID ab hai; Mojang ki manzoori aur kisi asli account ka sign-in baaki hai. Isliye asli game sirf Mojang ke demo mode mein khula hai, kisi asli account se abhi nahi.
 - **Asli Google login:** Google ki ID aur server ka hissa lagne ke baad hi ho sakta hai. Server ka hissa asli PHP, theme ki asli files aur asli Socialite ke saath jaancha gaya, aapke server par nahi.
 - **Panel aur Billing mein asli sign-in ke baad ke pages:** asli servers ki list, Start aur Stop, Discord aur Paymenter wala sign-in, asli payment. Nakli panel par sab chalta hai; asli par pehli baar aap dekhenge.
 - **Asli Minecraft server** (Paper, Vanilla, Fabric …) ka start: uske liye EULA accept karna padta hai, aur woh aapko karna hai.
